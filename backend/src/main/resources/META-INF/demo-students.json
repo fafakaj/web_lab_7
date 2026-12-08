@@ -1,0 +1,14 @@
+[
+  {"isu_id": "412345", "full_name": "Иванов Алексей Сергеевич", "group": "M3301", "dormitory": "sg", "room": "1205", "check_in": "2023-08-28", "check_out": null, "is_foreign": false, "notes": "Староста этажа"},
+  {"isu_id": "412378", "full_name": "Петрова Мария Андреевна", "group": "M3301", "dormitory": "sg", "room": "1207", "check_in": "2023-08-29", "check_out": null, "is_foreign": false, "notes": ""},
+  {"isu_id": "413002", "full_name": "Смирнов Дмитрий Олегович", "group": "M3302", "dormitory": "alp", "room": "3410", "check_in": "2023-09-01", "check_out": "2025-06-30", "is_foreign": false, "notes": "Переехал в съёмную квартиру"},
+  {"isu_id": "413117", "full_name": "Нгуен Ван Ань", "group": "M3302", "dormitory": "alp", "room": "3412", "check_in": "2023-08-25", "check_out": null, "is_foreign": true, "notes": "Вьетнам, программа обмена"},
+  {"isu_id": "408561", "full_name": "Кузнецова Анна-Мария Игоревна", "group": "P3210", "dormitory": "bel", "room": "2104", "check_in": "2024-08-30", "check_out": null, "is_foreign": false, "notes": ""},
+  {"isu_id": "408604", "full_name": "Ли Вэй", "group": "P3210", "dormitory": "bel", "room": "2104", "check_in": "2024-09-02", "check_out": null, "is_foreign": true, "notes": "Китай"},
+  {"isu_id": "405233", "full_name": "Соколов Илья Павлович", "group": "P3211", "dormitory": "len", "room": "4501", "check_in": "2022-08-27", "check_out": "2024-01-15", "is_foreign": false, "notes": "Выселен по собственному желанию"},
+  {"isu_id": "405290", "full_name": "Ахмедов Тимур Рустамович", "group": "P3211", "dormitory": "len", "room": "4503", "check_in": "2022-08-27", "check_out": null, "is_foreign": true, "notes": "Узбекистан"},
+  {"isu_id": "419876", "full_name": "Волкова Екатерина Денисовна", "group": "K3120", "dormitory": "msg", "room": "5302", "check_in": "2025-08-29", "check_out": null, "is_foreign": false, "notes": ""},
+  {"isu_id": "419901", "full_name": "О'Коннор Шон Патрик", "group": "K3120", "dormitory": "msg", "room": "5306", "check_in": "2025-09-01", "check_out": null, "is_foreign": true, "notes": "Ирландия, семестр по обмену"},
+  {"isu_id": "419955", "full_name": "Морозов Никита Александрович", "group": "K3121", "dormitory": "sg", "room": "1310", "check_in": "2025-08-30", "check_out": null, "is_foreign": false, "notes": ""},
+  {"isu_id": "401122", "full_name": "Фёдорова Ольга Викторовна", "group": "M4150", "dormitory": "alp", "room": "2201", "check_in": "2020-08-28", "check_out": "2024-07-05", "is_foreign": false, "notes": "Окончила бакалавриат"}
+]

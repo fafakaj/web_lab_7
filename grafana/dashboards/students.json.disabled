@@ -1,0 +1,50 @@
+{
+  "uid": "students",
+  "title": "Студенты",
+  "schemaVersion": 39,
+  "time": { "from": "now-5y", "to": "now" },
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Всего студентов",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 6 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "students-db" },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT COUNT(*) AS \"Всего\" FROM students" }]
+    },
+    {
+      "type": "stat",
+      "title": "Проживают сейчас",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 6 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "students-db" },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT COUNT(*) AS \"Проживают\" FROM students WHERE check_out IS NULL" }]
+    },
+    {
+      "type": "stat",
+      "title": "Пользователей",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 6 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "students-db" },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT COUNT(*) AS \"Пользователи\" FROM users" }]
+    },
+    {
+      "type": "barchart",
+      "title": "Студенты по общежитиям",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "students-db" },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT dormitory AS \"Общежитие\", COUNT(*) AS \"Студентов\" FROM students GROUP BY dormitory ORDER BY dormitory" }]
+    },
+    {
+      "type": "piechart",
+      "title": "Иностранцы",
+      "gridPos": { "x": 12, "y": 6, "w": 6, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "students-db" },
+      "options": { "reduceOptions": { "values": true, "calcs": [] } },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "SELECT CASE WHEN is_foreign THEN 'Иностранцы' ELSE 'Граждане РФ' END AS \"Кто\", COUNT(*) AS \"Студентов\" FROM students GROUP BY 1" }]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "web-lab-6-realtime",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "stream-json": "^1.9.1",
+    "ws": "^8.23.1"
+  }
+}

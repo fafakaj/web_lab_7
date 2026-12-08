@@ -1,0 +1,27 @@
+apiVersion: 1
+
+# Убирает источник PostgreSQL, сохранённый в томе grafana. Удалите эту секцию, когда вернёте его ниже.
+deleteDatasources:
+  - name: PostgreSQL
+    orgId: 1
+
+datasources:
+  # Данные о студентах из базы. Чтобы вернуть дашборд «Студенты», раскомментируйте этот блок
+  # и переименуйте grafana/dashboards/students.json.disabled обратно в students.json.
+  # - name: PostgreSQL
+  #   type: grafana-postgresql-datasource
+  #   uid: students-db
+  #   url: db:5432
+  #   user: $DB_USER
+  #   secureJsonData:
+  #     password: $DB_PASSWORD
+  #   jsonData:
+  #     database: $DB_NAME
+  #     sslmode: disable
+  #     postgresVersion: 1600
+
+  - name: Prometheus
+    type: prometheus
+    uid: backend-metrics
+    url: http://prometheus:9090
+    isDefault: true

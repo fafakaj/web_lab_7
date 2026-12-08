@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>AgentCraft — Мастерская у озера</title><style>/*STYLE*/</style></head>
+<body>
+<canvas id="world" aria-label="Игровой мир"></canvas>
+<section id="overlay" aria-label="Меню">
+  <header id="brand"><canvas id="logo" width="370" height="62" role="img" aria-label="AgentCraft"></canvas></header>
+  <div id="home" class="panel">
+    <button id="play" disabled>Загрузка мира…</button>
+    <button id="help">Управление</button>
+  </div>
+  <div id="pause" class="panel" hidden><h1>Меню игры</h1><button id="resume">Вернуться в игру</button><button id="pauseHelp">Управление</button><button id="quit">В главное меню</button></div>
+  <div id="guide" class="panel" hidden><h1>Управление</h1><dl><dt>W A S D</dt><dd>Ходьба</dd><dt>Мышь</dt><dd>Обзор</dd><dt>Пробел</dt><dd>Прыжок</dd><dt>Дважды пробел</dt><dd>Включить полёт</dd><dt>Пробел / Shift</dt><dd>Вверх / вниз в полёте</dd><dt>ЛКМ / ПКМ</dt><dd>Сломать / поставить</dd><dt>1–9 / колесо</dt><dd>Выбрать блок</dd><dt>Esc</dt><dd>Меню</dd></dl><p class="touchGuide">На сенсорном экране двигайтесь стрелками и ведите пальцем по миру для обзора.</p><button id="back">Назад</button></div>
+  <footer><span>AgentCraft · Творческий режим</span><span>Мастерская у озера</span></footer>
+</section>
+<div id="hud" hidden>
+ <div id="aim"></div><button id="menuKey" aria-label="Меню игры">Ⅱ</button>
+ <div id="itemName" role="status"></div><div id="bar" aria-label="Выбор блока"></div>
+ <div class="touch dpad"><button data-move="KeyW" aria-label="Вперёд">▲</button><button data-move="KeyA" aria-label="Влево">◀</button><button data-move="KeyS" aria-label="Назад">▼</button><button data-move="KeyD" aria-label="Вправо">▶</button></div>
+ <div class="touch actions"><button data-act="break">Сломать</button><button data-act="place">Поставить</button><button data-move="Space" aria-label="Прыжок">↑</button><button data-move="ShiftLeft" aria-label="Спуск">↓</button></div>
+</div>
+<noscript>Включите JavaScript, чтобы открыть игру.</noscript>
+<script>/*GAME*/</script></body></html>
+

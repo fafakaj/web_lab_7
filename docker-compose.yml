@@ -1,0 +1,114 @@
+name: web_lab_7
+
+services:
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - models:/root/.ollama
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      HTTP_PORT: 8080
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_MINUTES: ${JWT_ACCESS_MINUTES}
+      JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # Куда отправлять события об изменениях студентов (outbox → Node)
+      REALTIME_URL: http://realtime:4000
+      SERVICE_KEY: ${SERVICE_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: ${BACKEND_URL}
+      REALTIME_URL: http://realtime:4000
+      SERVICE_KEY: ${SERVICE_KEY}
+    depends_on:
+      - backend
+
+  # Node-сервис: журнал, импорт/экспорт CSV, уведомления по WebSocket
+  realtime:
+    build: ./realtime
+    environment:
+      PORT: 4000
+      BACKEND_URL: ${BACKEND_URL}
+      FRONTEND_URL: http://frontend:3000
+      SERVICE_KEY: ${SERVICE_KEY}
+      DATA_DIR: /data
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+    volumes:
+      # Журнал переживает перезапуск и пересоздание контейнера
+      - auditdata:/data
+    depends_on:
+      - backend
+
+  # Единая точка входа: HTTP (страницы и API) и WebSocket
+  nginx:
+    image: nginx:1.30-alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${APP_PORT}:80"
+    depends_on:
+      - frontend
+      - backend
+      - realtime
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      # Нужны только источнику данных PostgreSQL (дашборд «Студенты»), он сейчас отключён
+      # DB_NAME: ${DB_NAME}
+      # DB_USER: ${DB_USER}
+      # DB_PASSWORD: ${DB_PASSWORD}
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      # GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/students.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/backend.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    depends_on:
+      # db:
+      #   condition: service_healthy
+      - prometheus
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - backend
+
+volumes:
+  models:
+  pgdata:
+  grafana:
+  auditdata:

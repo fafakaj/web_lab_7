@@ -1,0 +1,490 @@
+{
+  "uid": "backend",
+  "title": "Backend",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Запросов в секунду",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(REST_request_seconds_count[1m]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Среднее время ответа",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(REST_request_seconds_sum[1m])) / sum(rate(REST_request_seconds_count[1m]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Загрузка CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "cpu_processCpuLoad_percent",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Heap",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "memory_usedHeap_bytes",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Запросов в секунду по эндпоинтам",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(label_replace(sum by (class, method) (rate(REST_request_seconds_count[1m])), \"endpoint\", \"$1\", \"method\", \"([^_]+).*\"), \"resource\", \"$1\", \"class\", \".*[.](.*)\")",
+          "legendFormat": "{{resource}}.{{endpoint}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Среднее время ответа по эндпоинтам",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(label_replace(sum by (class, method) (rate(REST_request_seconds_sum[1m])) / sum by (class, method) (rate(REST_request_seconds_count[1m])), \"endpoint\", \"$1\", \"method\", \"([^_]+).*\"), \"resource\", \"$1\", \"class\", \".*[.](.*)\")",
+          "legendFormat": "{{resource}}.{{endpoint}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "95-й перцентиль времени ответа",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(label_replace(REST_request_seconds{quantile=\"0.95\"}, \"endpoint\", \"$1\", \"method\", \"([^_]+).*\"), \"resource\", \"$1\", \"class\", \".*[.](.*)\")",
+          "legendFormat": "{{resource}}.{{endpoint}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Ошибки без обработчика в секунду",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "label_replace(label_replace(sum by (class, method) (rate(REST_request_unmappedException_total[1m])), \"endpoint\", \"$1\", \"method\", \"([^_]+).*\"), \"resource\", \"$1\", \"class\", \".*[.](.*)\")",
+          "legendFormat": "{{resource}}.{{endpoint}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Соединения с базой",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "connectionpool_managedConnections",
+          "legendFormat": "открыто"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "connectionpool_managedConnections - connectionpool_freeConnections",
+          "legendFormat": "занято"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "connectionpool_freeConnections",
+          "legendFormat": "свободно"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Ожидание соединения с базой",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "rate(connectionpool_queuedRequests_total[1m])",
+          "legendFormat": "запросов в очереди в секунду"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "connectionpool_waitTime_per_queuedRequest_seconds",
+          "legendFormat": "среднее ожидание, с"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Активные потоки сервера",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "threadpool_activeThreads",
+          "legendFormat": "активные"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "threadpool_size",
+          "legendFormat": "всего в пуле"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Память JVM",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "memory_usedHeap_bytes",
+          "legendFormat": "занято"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "memory_committedHeap_bytes",
+          "legendFormat": "выделено"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "memory_maxHeap_bytes",
+          "legendFormat": "максимум"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "backend-metrics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "cpu_processCpuLoad_percent",
+          "legendFormat": "процесс backend"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "backend-metrics"
+          },
+          "editorMode": "code",
+          "expr": "cpu_systemLoadAverage",
+          "legendFormat": "load average системы"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    }
+  ]
+}

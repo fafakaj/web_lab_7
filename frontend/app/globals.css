@@ -1,0 +1,614 @@
+:root {
+    --bg:      #ffffff;
+    --surface: #f4f4f4;
+    --line:    #d4d4d4;
+    --muted:   #6e6e6e;
+    --ink:     #1a1a1a;
+
+    --accent:      #2f6fb2;
+    --accent-dark: #23578c;
+    --accent-line: #c7d8ea;
+    --accent-weak: #eef4fa;
+
+    --danger:      #b3261e;
+    --danger-weak: #fdeceb;
+}
+
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink);
+    background-color: var(--bg);
+    margin: 0;
+    padding: 0;
+}
+
+header, main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    box-sizing: border-box;
+}
+
+header {
+    border-bottom: 2px solid var(--accent-line);
+}
+
+h1 {
+    font-size: 24px;
+    margin: 12px 0;
+}
+
+h2 {
+    font-size: 20px;
+}
+
+nav a {
+    margin-right: 15px;
+    color: var(--accent);
+}
+
+main {
+    border: 1px solid var(--accent-line);
+    margin-top: 20px;
+    padding-bottom: 20px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th, td {
+    border: 1px solid var(--line);
+    padding: 8px;
+    text-align: left;
+}
+
+th {
+    background-color: var(--accent-weak);
+}
+
+#students-table tbody tr:hover {
+    background-color: var(--accent-weak);
+}
+
+#students-table th {
+    font-size: 14px;
+}
+
+#students-table td:last-child a,
+#students-table td:last-child button {
+    display: inline-block;
+    margin: 0 8px 4px 0;
+    font-size: 14px;
+}
+
+#students-table td:last-child a {
+    color: var(--accent);
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 16px;
+    margin-bottom: 12px;
+    padding: 12px 12px 0;
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+}
+
+.filters p {
+    margin: 0 0 12px;
+}
+
+.filters-actions {
+    grid-column: 1 / -1;
+}
+
+.filters input:invalid:not(:placeholder-shown) {
+    border: 2px solid var(--ink);
+}
+
+#student-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+}
+
+#student-form p {
+    margin: 0 0 14px;
+}
+
+.form-row-wide {
+    grid-column: 1 / -1;
+}
+
+label {
+    display: block;
+    margin-bottom: 4px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 6px;
+    font: inherit;
+    color: var(--ink);
+    background-color: var(--bg);
+    border: 1px solid var(--line);
+    box-sizing: border-box;
+}
+
+input[type="checkbox"] {
+    width: auto;
+}
+
+.checkbox-label {
+    display: inline-block;
+    margin-top: 4px;
+}
+
+input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+}
+
+input:disabled {
+    background-color: var(--surface);
+    color: var(--muted);
+}
+
+.field-error, .form-error {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.field-error::before,
+.form-error::before {
+    content: "! ";
+}
+
+button, .button {
+    display: inline-block;
+    padding: 6px 12px;
+    font: inherit;
+    border: 1px solid var(--line);
+    background-color: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+button:hover, .button:hover {
+    background-color: var(--line);
+}
+
+.button-primary {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+}
+
+.button-primary:hover {
+    background-color: var(--accent-dark);
+    border-color: var(--accent-dark);
+}
+
+@media (max-width: 900px) {
+    #students-table,
+    #students-table tbody {
+        display: block;
+    }
+
+    #students-table thead {
+        display: none;
+    }
+
+    #students-table tr {
+        display: block;
+        border: 1px solid var(--line);
+        margin-bottom: 12px;
+        padding: 4px 8px;
+    }
+
+    #students-table td {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 12px;
+        border: none;
+        border-bottom: 1px solid var(--line);
+        padding: 6px 0;
+        overflow-wrap: break-word;
+    }
+
+    #students-table tr td:last-child {
+        border-bottom: none;
+    }
+
+    #students-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    #students-table td:not([data-label]) {
+        display: block;
+    }
+}
+
+@media (max-width: 700px) {
+    header, main {
+        padding: 10px;
+    }
+
+    #student-form,
+    .filters {
+        grid-template-columns: 1fr;
+    }
+}
+
+.header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 16px;
+}
+
+.user-panel {
+    margin: 0;
+    color: var(--muted);
+}
+
+.user-panel button {
+    margin-left: 8px;
+}
+
+.auth-form {
+    max-width: 400px;
+}
+
+.auth-form p {
+    margin: 0 0 14px;
+}
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 12px;
+}
+
+.button-danger {
+    color: var(--danger);
+    border-color: var(--danger);
+    background-color: var(--bg);
+}
+
+.button-danger:hover {
+    background-color: var(--danger-weak);
+}
+
+button:disabled,
+button:disabled:hover {
+    color: var(--muted);
+    background-color: var(--bg);
+    border-color: var(--line);
+    cursor: default;
+}
+
+.title-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+nav a.active {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.notice {
+    padding: 8px 12px;
+    background-color: var(--accent-weak);
+    border: 1px solid var(--accent-line);
+}
+
+.loader {
+    color: var(--muted);
+}
+
+.details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 8px 20px;
+}
+
+.details dt {
+    color: var(--muted);
+}
+
+.details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.actions a,
+.actions button,
+.confirm button {
+    margin-right: 8px;
+}
+
+.confirm {
+    display: inline-block;
+}
+
+.confirm button {
+    margin-left: 8px;
+}
+
+@media (max-width: 700px) {
+    .details {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+
+    .details dd {
+        margin-bottom: 8px;
+    }
+}
+
+.user-panel {
+    display: flex;
+    align-items: center;
+}
+
+.user-panel form {
+    display: inline;
+}
+
+.actions {
+    margin: 16px 0;
+}
+
+.link-pending {
+    margin-left: 2px;
+    color: var(--muted);
+}
+
+.filters[aria-busy="true"] {
+    opacity: 0.7;
+}
+
+/* ---------- Лаб6: реальное время, журнал, импорт и экспорт ---------- */
+
+:root {
+    --ok:      #2e7d32;
+    --warn:    #8a5a00;
+    --warn-weak: #fff6e0;
+    --warn-line: #f0d48a;
+}
+
+.connection {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 12px;
+    font-size: 14px;
+}
+
+.connection-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--muted);
+}
+
+.connection-online .connection-dot {
+    background-color: var(--ok);
+}
+
+.connection-connecting .connection-dot,
+.connection-reconnecting .connection-dot {
+    background-color: var(--warn-line);
+}
+
+.notifications {
+    position: relative;
+    margin-right: 12px;
+}
+
+.bell {
+    margin-left: 0;
+}
+
+.badge {
+    display: inline-block;
+    min-width: 18px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background-color: var(--danger);
+    color: var(--bg);
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+}
+
+.notifications-panel {
+    position: absolute;
+    right: 0;
+    z-index: 10;
+    width: min(420px, 90vw);
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 8px 12px;
+    background-color: var(--bg);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    color: var(--ink);
+    font-size: 14px;
+}
+
+.notifications-panel ul {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+}
+
+.notifications-panel li {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.notifications-panel time {
+    color: var(--muted);
+}
+
+.toasts {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(380px, calc(100vw - 32px));
+}
+
+.toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    background-color: var(--bg);
+    border: 1px solid var(--accent-line);
+    border-left: 4px solid var(--accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    font-size: 14px;
+}
+
+.toast a {
+    flex: 1;
+    color: var(--ink);
+}
+
+.toast-close {
+    padding: 0 6px;
+    border: none;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.stale-banner,
+.conflict-warning {
+    padding: 8px 12px;
+    background-color: var(--warn-weak);
+    border: 1px solid var(--warn-line);
+    color: var(--warn);
+}
+
+.stale-banner button {
+    margin-left: 8px;
+}
+
+.conflict-warning p {
+    margin: 4px 0;
+}
+
+.success {
+    color: var(--ok);
+    font-weight: 600;
+}
+
+.export-notice {
+    margin-left: 8px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.import-form fieldset {
+    margin: 0 0 14px;
+    border: 1px solid var(--line);
+}
+
+.import-form .checkbox-label {
+    display: block;
+    margin: 6px 0;
+}
+
+.import-job progress {
+    display: block;
+    width: 100%;
+    height: 16px;
+}
+
+.audit-table td div + div {
+    margin-top: 2px;
+}
+
+.audit-fresh {
+    background-color: var(--accent-weak);
+}
+
+.history {
+    margin-top: 24px;
+}
+
+code {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+    .audit-table,
+    .audit-table tbody,
+    .report-table,
+    .report-table tbody {
+        display: block;
+    }
+
+    .audit-table thead,
+    .report-table thead {
+        display: none;
+    }
+
+    .audit-table tr,
+    .report-table tr {
+        display: block;
+        border: 1px solid var(--line);
+        margin-bottom: 12px;
+        padding: 4px 8px;
+    }
+
+    .audit-table td,
+    .report-table td {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 12px;
+        border: none;
+        border-bottom: 1px solid var(--line);
+        padding: 6px 0;
+        overflow-wrap: anywhere;
+    }
+
+    .audit-table td::before,
+    .report-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 14px;
+    }
+}
