@@ -78,6 +78,11 @@ uniform vec3 cameraPosition;
 #endif
 
 /* Ins / Outs */
+#if defined GBUFFER_TERRAIN || defined GBUFFER_ENTITIES
+uniform highp sampler3D acVillageLight;
+uniform float acBlockLight;
+varying vec3 acLightCoord;
+#endif
 
 varying vec2 texcoord;
 varying vec4 tintColor;
@@ -279,6 +284,11 @@ void main() {
 
         // Cool skylight keeps faces and paths readable between the warm lanterns.
         realLight += vec3(0.17, 0.18, 0.23);
+        #if defined GBUFFER_TERRAIN || defined GBUFFER_ENTITIES
+            vec3 edge=min(acLightCoord,vec3(1.)-acLightCoord)*vec3(64.,64.,16.);
+            float fade=smoothstep(0.,1.,min(min(edge.x,edge.y),edge.z));
+            realLight+=texture(acVillageLight,acLightCoord).rgb*(.80*fade*(1.-smoothstep(.48,.82,acBlockLight)));
+        #endif
         blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * 0.125);
         blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
     #endif

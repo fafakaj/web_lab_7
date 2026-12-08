@@ -7,6 +7,8 @@ from playwright.sync_api import sync_playwright, expect
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--screenshots", type=Path, help="Сохранить снимки площади, журнала и ответа")
+parser.add_argument("--browser", choices=("chromium","firefox"), default="chromium")
+parser.add_argument("--cycles", type=int, default=20)
 args = parser.parse_args()
 base = "http://127.0.0.1:18770"
 root = Path(__file__).resolve().parents[1]
@@ -20,16 +22,17 @@ def capture(page, name, **options):
         page.screenshot(path=str(args.screenshots / name), **options)
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(
+    browser = (pw.firefox.launch(executable_path=os.environ.get("FIREFOX_BIN", pw.firefox.executable_path),
+                                 firefox_user_prefs={"webgl.force-enabled": True}) if args.browser == "firefox" else pw.chromium.launch(
         executable_path=os.environ.get("CHROMIUM_BIN", "/usr/bin/chromium"),
         headless=True,
         args=[
             "--no-sandbox",
             "--use-gl=angle",
-            "--use-angle=swiftshader",
+            "--use-angle=" + os.environ.get("CHROMIUM_ANGLE", "swiftshader"),
             "--enable-unsafe-swiftshader",
         ],
-    )
+    ))
     page = browser.new_page(viewport={"width": 1280, "height": 800}, locale="ru-RU")
     page.add_init_script("""
         if (window !== parent) {
@@ -73,6 +76,15 @@ with sync_playwright() as pw:
     assert len(initial) == 3, initial
     game.wait_for_function("""initial => residentPositions().every(([x,z], i) =>
         Math.hypot(x-initial[i][0], z-initial[i][1]) > .12)""", arg=initial, timeout=45000)
+    assert frame.locator("#bar > *").count() == 9
+    assert frame.locator("#bar button").count() == 1
+    frame.locator("#hud").wait_for(timeout=15000)
+    frame.locator("#menuKey").click()
+    frame.get_by_role("button", name="Управление", exact=True).click()
+    frame.get_by_role("button", name="Назад", exact=True).click()
+    frame.get_by_role("button", name="Вернуться в игру").click()
+    game.evaluate("document.pointerLockElement && document.exitPointerLock()")
+    frame.locator("#world").focus()
     capture(page, "01-village.png")
     world.click()
     if not page.get_by_role("dialog").is_visible():
@@ -84,8 +96,18 @@ with sync_playwright() as pw:
         page.get_by_role("button", name="Открыть сундук", exact=False).click()
     expect(page.get_by_role("button", name="Построить индекс")).to_be_enabled()
     page.get_by_role("button", name="Закрыть книгу").click()
-    page.get_by_role("button", name="Открыть доску", exact=False).click()
+    game.wait_for_function("!lastLabState.open && document.activeElement === document.querySelector('#world')")
     q = page.locator("textarea")
+    for cycle in range(args.cycles):
+        page.keyboard.down("w")
+        page.keyboard.press("b")
+        q.wait_for()
+        page.keyboard.up("w")
+        q.fill("Поиск " + str(cycle + 1))
+        page.keyboard.press("Escape")
+        game.wait_for_function("!lastLabState.open && document.activeElement === document.querySelector('#world')")
+    world.click(button="right")
+    q.wait_for()
     question = "Сколько стоит фильтр-кувшин из объявления с микроволновкой и чайником Bosch?"
     q.fill(question)
     page.get_by_role("button", name="С ценой в ₽", exact=True).click()
@@ -97,16 +119,15 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="За 30 дней", exact=True).click()
     expect(page.get_by_role("button", name="Искать снова")).to_be_visible()
     page.keyboard.press("Escape")
-    page.get_by_role("button", name="Открыть доску", exact=False).click()
+    page.get_by_role("button", name="▤　Книга", exact=False).click()
     assert q.input_value() == question
     page.get_by_role("button", name="Сбросить", exact=True).click()
     game.wait_for_function("!lastLabState.filters.price && !lastLabState.filters.recent")
     page.keyboard.press("Escape")
-    expect(page.get_by_role("button", name="Открыть доску", exact=False)).to_be_focused()
+    expect(page.get_by_role("button", name="▤　Книга", exact=False)).to_be_focused()
     game.wait_for_function("!lastLabState.open")
-    world.click()
-    if not page.get_by_role("dialog").is_visible():
-        page.keyboard.press("e")
+    # During the movement cycles the player can walk out of reach of the desk.
+    page.get_by_role("button", name="Архивариус", exact=False).click()
     page.get_by_text("Текстовых сообщений / фрагментов", exact=True).wait_for()
     page.keyboard.press("Escape")
     page.get_by_role("link", name="К проекту", exact=False).click()
@@ -117,4 +138,4 @@ with sync_playwright() as pw:
     assert sockets == [base.replace("http://", "ws://") + "/realtime/ws"], sockets
     assert not failures, failures
     browser.close()
-    print("OK: вход, трое гуляющих жителей, доска, журнал, рычаги и ответ по объявлению 27666.")
+    print(f"OK: {args.browser}, {args.cycles} циклов книги, три жителя, журнал, рычаги, WebSocket и ответ по объявлению 27666.")

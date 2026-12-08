@@ -6,7 +6,7 @@ Javier Garduño - GNU Lesser General Public License v3.0
 
 vec3 mipmap_bloom(sampler2D image, vec2 coords, float dither) {
     vec3 blurSample = vec3(0.0);
-    vec2 blurRadiusVec = vec2(0.1 * aspectRatioInverse, 0.1);
+    vec2 blurRadiusVec = vec2(0.036 * aspectRatioInverse, 0.036);
 
     int samplesQuantity = int(BLOOM_SAMPLES);
 

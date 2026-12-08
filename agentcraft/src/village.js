@@ -2,6 +2,7 @@ import * as T from 'three';
 import { bake, bar, box, group, lamp } from './village-art.js';
 
 import {buildBalcony} from './balcony.js';
+import {winterFair,snowfall} from './winter.js';
 import {lightVillage} from './makeup.js';
 
 const floor = 16;
@@ -15,8 +16,8 @@ function windowBox(parent,x,y,z,width=1.5) {
         box(parent,'iron',x+side*(width/2+.24),y-.33,z+.09,.28,.065,.045);
     }
     box(parent,'oak',x,y-.78,z+.17,width+.35,.24,.46);
-    box(parent,'fern',x,y-.61,z+.18,width+.12,.18,.33);
-    for(let i=0;i<5;i++) box(parent,i%2?'white':'pink',x+(i-2)*.24,y-.46+(i%2)*.045,z+.20,.17,.17,.16);
+    box(parent,'firTip',x,y-.62,z+.18,width+.12,.18,.33);
+    box(parent,'frost',x,y-.515,z+.18,width+.16,.065,.37);
 }
 function cottage(parent,x,z,yaw,w,d,roof,walls,upper=false) {
     const home = group(parent,x,0,z,yaw), eaves=upper?7.8:3.45;
@@ -61,6 +62,7 @@ function cottage(parent,x,z,yaw,w,d,roof,walls,upper=false) {
         for(const side of [-1,1]) {
             const rx=side*(half-(i+.5)*step);
             box(home,roof,rx,height,0,step+.07,.52,d+1.05);
+            box(home,'frost',rx,height+.32,0,step+.09,.12,d+1.08);
             box(home,'dark',rx,height-.20,front+.53,step+.06,.14,.13);
         }
         if(i>0) box(home,walls,0,height-.15,0,2*(half-i*step),.54,d);
@@ -85,7 +87,10 @@ function well(parent) {
     box(g,'oak',0,2.12,0,2.65,.18,.18);
     box(g,'rope',.10,1.54,0,.05,1.10,.05);
     box(g,'iron',.10,1.10,0,.37,.31,.38);
-    for(let i=-2;i<=2;i++) box(g,'slate',0,3.59-Math.abs(i)*.26,i*.50,3.12,.33,.56);
+    for(let i=-2;i<=2;i++){
+        box(g,'slate',0,3.59-Math.abs(i)*.26,i*.50,3.12,.33,.56);
+        box(g,'frost',0,3.80-Math.abs(i)*.26,i*.50,3.14,.095,.56);
+    }
     lamp(g,-.91,2.50,.66);
 }
 function mill(parent) {
@@ -126,16 +131,11 @@ function bunting(parent,a,b,count) {
         for(let j=0;j<3;j++) box(flag,colors[i%4],0,-.08-.13*j,0,.50-j*.14,.16,.048);
     }
 }
-function garden(parent,x,z,width) {
+function garden(parent,x,z,width){
     for(let i=0;i<width;i++){
-        box(parent,'fern',x+i,.24,z,.77,.38,.58);
-        for(let k=0;k<3;k++){
-            const h=.55+((i+k)%3)*.10, px=x+i+(k-1)*.23, pz=z+((i*k)%3-1)*.14;
-            box(parent,'moss',px,h/2,pz,.055,h,.055);
-            const c=['pink','white','violet'][(i+k)%3];
-            box(parent,c,px,h,pz,.22,.11,.12);box(parent,c,px,h,pz,.12,.11,.22);
-            box(parent,'gold',px,h+.06,pz,.08,.04,.08);
-        }
+        box(parent,'fir',x+i,.24,z,.77,.38,.58);
+        box(parent,'frost',x+i,.468,z,.78,.08,.60);
+        if(i%2===0)box(parent,'wine',x+i+.27,.36,z+.26,.12,.12,.13);
     }
 }
 function bench(parent,x,z,yaw) {
@@ -207,11 +207,13 @@ export function buildVillage(scene) {
         box(cart,'oak',0,.92,side*.54,1.85,.36,.13);
     }
     for(let i=0;i<6;i++) box(cart,i%2?'gold':'wine',-.6+i%3*.45,1.03,Math.floor(i/3)*.39-.2,.31,.31,.31);
+    winterFair(root);
     lightVillage(root);
     bake(root,colliders);
     blades.rotation.z=.55;
+    const snow=snowfall(scene);
     return {
         blocks(x,y,z){return colliders.some(b=>x+.29>b.min.x&&x-.29<b.max.x&&z+.29>b.min.z&&z-.29<b.max.z&&y+1.79>b.min.y&&y<b.max.y);},
-        update(dt){blades.rotation.z+=dt*.10;}
+        update(dt){blades.rotation.z+=dt*.10;snow(dt);}
     };
 }

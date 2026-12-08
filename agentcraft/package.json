@@ -6,8 +6,7 @@
     "build": "node build.mjs"
   },
   "dependencies": {
-    "three": "0.170.0",
-    "@fontsource/pixelify-sans": "^5.2.0"
+    "three": "0.170.0"
   },
   "devDependencies": {
     "esbuild": "0.25.12"

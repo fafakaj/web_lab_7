@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 function NavLink({ href, end, children }) {
     const pathname = usePathname();
     const active = end ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-    return <Link href={href} className={active ? "active" : undefined}>{children}</Link>;
+    return <Link href={href} className={active ? "active" : undefined} aria-current={active ? "page" : undefined}>{children}</Link>;
 }
 
 export default function NavLinks({ user }) {

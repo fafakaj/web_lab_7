@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRealtime } from '@/components/RealtimeProvider';
 
 const names = {
-    book: 'Доска объявлений',
+    book: 'Барахолка',
     price: 'С ценой в ₽',
     recent: 'За 30 дней',
     reset: 'Сбросить фильтры',
@@ -20,6 +20,7 @@ export default function Village({ admin }) {
     const { client, status } = useRealtime();
     const connection = status === 'online' ? 'На связи' : status === 'reconnecting' ? 'Связь прервана' : 'Подключение';
     const [panel, setPanel] = useState(null),
+        [leaf, setLeaf] = useState(0),
         [filters, setFilters] = useState(emptyFilters),
         [question, setQuestion] = useState(''),
         [result, setResult] = useState(null);
@@ -38,7 +39,8 @@ export default function Village({ admin }) {
         closeBtn = useRef(null),
         bookBtn = useRef(null),
         adminBtn = useRef(null),
-        restorePanel = useRef(null);
+        restorePanel = useRef(null),
+        opener = useRef('toolbar');
     const running = ['running', 'queued'].includes(state.phase),
         active = state.active,
         job = state.job;
@@ -56,7 +58,9 @@ export default function Village({ admin }) {
                 : active
                   ? 'Поиск готов'
                   : 'Индекса пока нет';
-    function open(p) {
+    function open(p, source='toolbar') {
+        if (!panel) opener.current = source;
+        setLeaf(0);
         setError('');
         if (document.pointerLockElement) document.exitPointerLock();
         setPanel(p);
@@ -68,11 +72,14 @@ export default function Village({ admin }) {
     }
     useEffect(() => {
         if (!panel) {
-            if (restorePanel.current) (restorePanel.current === 'book' ? bookBtn : adminBtn).current?.focus();
+            if (restorePanel.current) {
+                if (opener.current === 'world') game.current?.contentWindow?.focus();
+                else (restorePanel.current === 'book' ? bookBtn : adminBtn).current?.focus();
+            }
             restorePanel.current = null;
             return;
         }
-        (panel === 'book' ? field : closeBtn).current?.focus();
+        (panel === 'book' && !matchMedia('(max-width: 670px)').matches ? field : closeBtn).current?.focus();
         function key(e) {
             if (e.key === 'Escape') {
                 e.preventDefault();
@@ -82,7 +89,7 @@ export default function Village({ admin }) {
             if (e.key !== 'Tab') return;
             const controls = [
                 ...document.querySelectorAll('.v-book button:not(:disabled), .v-book textarea'),
-            ];
+            ].filter(el => el.getClientRects().length);
             const edge = e.shiftKey ? controls[0] : controls.at(-1);
             if (document.activeElement === edge) {
                 e.preventDefault();
@@ -124,8 +131,8 @@ export default function Village({ admin }) {
             setWork('');
         }
     }
-    async function start() {
-        open('journal');
+    async function start(source='toolbar') {
+        open('journal',source);
         if (running) return;
         if (status !== 'online') { setError('Нет соединения с архивом'); return; }
         if (!upload) {
@@ -151,21 +158,22 @@ export default function Village({ admin }) {
             if (status !== 'online') throw Error('Нет соединения с архивом');
             const response = await client.request('rag.ask', { question, filters: applied });
             setResult({ ...response, filters: applied, question });
+            setLeaf(1);
         } catch (e) {
             setError(e.message);
         } finally {
             setAsking(false);
         }
     }
-    function act(id) {
+    function act(id, source) {
         if (id === 'price' || id === 'recent') setFilters((f) => ({ ...f, [id]: !f[id] }));
         else if (id === 'reset') setFilters(emptyFilters);
-        else if (id === 'book') open('book');
+        else if (id === 'book') open('book',source);
         else if (!admin) {
-            open('restricted');
-        } else if (id === 'start') start();
+            open('restricted',source);
+        } else if (id === 'start') start(source);
         else {
-            open('journal');
+            open('journal',source);
             if (id === 'upload') file.current?.click();
         }
     }
@@ -173,7 +181,7 @@ export default function Village({ admin }) {
     const range = active ? displayDay(active.since) + ' – ' + displayDay(active.last) : '';
     bridge.current = {
         act,
-        state: { type: 'lab.state', admin, open: Boolean(panel), filters, stateText, booth, running, active: Boolean(active), range },
+        state: { type: 'lab.state', admin, open: Boolean(panel), restoreWorldFocus: opener.current === 'world', filters, stateText, booth, running, active: Boolean(active), range },
     };
     function syncWorld() {
         game.current?.contentWindow?.postMessage(bridge.current.state, window.location.origin);
@@ -192,7 +200,7 @@ export default function Village({ admin }) {
             } else if (message?.type === 'agentcraft.hint') {
                 setHint(Object.hasOwn(names, message.action) ? message.action : null);
             } else if (message?.type === 'agentcraft.action' && !bridge.current.state.open && Object.hasOwn(names, message.action)) {
-                bridge.current.act(message.action);
+                bridge.current.act(message.action, 'world');
             }
         }
         window.addEventListener('message', receive);
@@ -218,11 +226,11 @@ export default function Village({ admin }) {
                 <>
                     <div className="v-controls">
                         {(error || sceneError || hint || !ready) && <div className="v-tip" role="status">
-                            {error || (sceneError ? 'Мир не загрузился. Доску можно открыть кнопкой ниже.' : hint ? 'E · ' + names[hint] : 'Загружаю мир…')}
+                            {error || (sceneError ? 'Мир не загрузился. Барахолку можно открыть кнопкой «Книга».' : hint ? 'E · ' + names[hint] : 'Загружаю мир…')}
                         </div>}
                         <div className="v-toolbar">
                             <button ref={bookBtn} onClick={() => open('book')}>
-                                ▤　Открыть доску
+                                ▤　Книга
                             </button>
                             {admin && <button ref={adminBtn} onClick={() => open('journal')}>▧　Архивариус</button>}
                         </div>
@@ -233,19 +241,23 @@ export default function Village({ admin }) {
             {panel && (
                 <div className="v-shade">
                     <section
-                        className="v-book"
+                        className="v-book" data-leaf={leaf} data-panel={panel}
                         role="dialog"
                         aria-modal="true"
-                        aria-label={panel === 'book' ? 'Доска объявлений' : 'Будка архивариуса'}
+                        aria-label={panel === 'book' ? 'Книга барахолки' : 'Будка архивариуса'}
                     >
                         <button ref={closeBtn} className="v-close" onClick={close} aria-label="Закрыть книгу">
                             ×
                         </button>
+                        {panel !== 'restricted' && <nav className="v-pages" aria-label="Страницы книги">
+                            {(panel === 'book' ? ['Вопрос', 'Ответ'] : ['Архив', 'Журнал']).map((title,i) =>
+                                <button type="button" key={title} aria-pressed={leaf===i} onClick={()=>setLeaf(i)}>{i===0?'◂ ':''}{title}{i===1?' ▸':''}</button>)}
+                        </nav>}
                         {panel === 'book' ? (
                             <>
                                 <div className="v-leaf">
-                                    <div className="v-kicker">Доска объявлений</div>
-                                    <h2>Вязьма · Барахолка</h2>
+                                    <div className="v-kicker">Книга объявлений</div>
+                                    <h2>Барахолка</h2>
                                     <form onSubmit={ask}>
                                         <label htmlFor="market-question">Что вы ищете?</label>
                                         <textarea
@@ -279,7 +291,7 @@ export default function Village({ admin }) {
                                         </div>
                                         {active && (
                                             <small>
-                                                30 дней архива · {displayDay(active.since)} —{' '}
+                                                {filters.recent ? 'Последние 30 дней' : 'Период архива'} · {displayDay(filters.recent ? active.since : active.first)} —{' '}
                                                 {displayDay(active.last)}
                                             </small>
                                         )}
@@ -292,20 +304,16 @@ export default function Village({ admin }) {
                                     </form>
                                     {!active && <p>{stateText}</p>}
                                     {error && <p role="alert">{error}</p>}
-                                    {result && (
-                                        <div className="v-answer" aria-live="polite">
-                                            <small>
-                                                {result.question} · {conditions(result.filters)}
-                                            </small>
-                                            <h3>Ответ</h3>
-                                            <p>{result.answer}</p>
-                                            {result.missing && <p>Не указано: {result.missing}</p>}
-                                        </div>
-                                    )}
                                 </div>
-                                <div className="v-leaf v-sources">
-                                    <div className="v-kicker">Архив переписки</div>
-                                    <h2>Источники</h2>
+                                <div className="v-leaf v-sources" aria-live="polite">
+                                    <div className="v-kicker">Архив Вязьмы</div>
+                                    <h2>Ответ</h2>
+                                    {result && <div className="v-answer">
+                                        <small>{result.question} · {conditions(result.filters)}</small>
+                                        <p>{result.answer}</p>
+                                        {result.missing && <p>Не указано: {result.missing}</p>}
+                                    </div>}
+                                    {result && <h3>Источники</h3>}
                                     {result?.sources?.length ? (
                                         result.sources.map((s) => (
                                             <article key={s.id}>
@@ -323,7 +331,7 @@ export default function Village({ admin }) {
                                         <p>
                                             {result
                                                 ? 'Подтверждающих сообщений нет.'
-                                                : 'Здесь появятся сообщения, на которых основан ответ.'}
+                                                : 'Задайте вопрос на первой странице. Здесь появятся ответ и цитата из объявления.'}
                                         </p>
                                     )}
                                 </div>
@@ -360,7 +368,7 @@ export default function Village({ admin }) {
                                     <button
                                         className="v-primary"
                                         disabled={status !== 'online' || !!work || (!upload && !running)}
-                                        onClick={start}
+                                        onClick={()=>start()}
                                     >
                                         {running
                                             ? 'Показать текущую задачу'

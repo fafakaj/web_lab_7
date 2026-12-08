@@ -5,6 +5,7 @@ import { random } from './materials.js';
 
 // Small repeating tiles keep the wood grain and stitches the same size on every wall.
 const swatches = {
+    fir:[40,84,71],firTip:[56,109,88],frost:'snow',berryLamp:[255,81,62],amberLamp:[255,216,120],mintLamp:[130,234,201],
     oak: 'oak_planks', beam: 'spruce_log', dark: 'spruce_planks', brick: 'bricks',
     stone: 'cobblestone', leaves: 'oak_leaves',
     plaster: [239,213,167], chalk: [250,231,190], sage: [157,183,148],
@@ -47,6 +48,7 @@ function material(key) {
     }
     const mat = packMaterial('gbuffers_entities',texture);
     if (key === 'flame' || key === 'glass') mat.uniforms.acBlockLight = {value:key === 'flame' ? .97 : .88};
+    if(key.endsWith('Lamp'))mat.uniforms.acBlockLight.value=.99;
     materials.set(key,mat);
     return mat;
 }
@@ -69,6 +71,8 @@ export function box(parent,key,x,y,z,w,h,d,solid=false) {
     mesh.position.set(x,y,z);
     mesh.userData.solid = solid;
     if(key==='flame'||key==='glass')mesh.userData.glow=key==='flame'?7:4;
+    if(key.endsWith('Lamp'))mesh.userData.glow=key==='amberLamp'?4:4.7;
+    if(mesh.userData.glow)mesh.userData.emitter=key;
     parent.add(mesh);
     return mesh;
 }

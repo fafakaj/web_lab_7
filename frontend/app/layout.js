@@ -8,7 +8,7 @@ export const metadata = {
         default: "Управление студентами",
         template: "%s — Управление студентами",
     },
-    icons: "/cat.png",
+    icons: "/ui/ledger.png",
 };
 
 export const viewport = {

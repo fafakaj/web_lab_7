@@ -9,9 +9,9 @@ export default async function Header() {
     const user = await getCurrentUser();
 
     return (
-        <header>
+        <header className="lab-header" data-guest={user ? undefined : "true"}>
             <div className="header-row">
-                <h1><Link href="/students" className="title-link">Управление студентами</Link></h1>
+                <h1><Link href="/students" className="title-link">Вязьма</Link></h1>
                 {user && (
                     <div className="user-panel">
                         <ConnectionStatus />

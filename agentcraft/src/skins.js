@@ -102,7 +102,7 @@ const characters={
 function nameplate(scene,name){
     const c=document.createElement('canvas');c.width=192;c.height=48;
     const g=c.getContext('2d');g.fillStyle='#342c39';g.fillRect(0,0,192,48);
-    g.font='bold 30px monospace';g.textAlign='center';g.textBaseline='middle';
+    g.font='24px Pixel, monospace';g.textAlign='center';g.textBaseline='middle';
     g.fillStyle='#ffedcd';g.fillText(name,96,24);
     const texture=new T.CanvasTexture(c);texture.magFilter=T.NearestFilter;
     const mat=packMaterial('gbuffers_entities',texture);mat.uniforms.acBlockLight.value=.84;

@@ -226,7 +226,9 @@ void main() {
 
     #ifdef BLOOM
         // Bloom source
-        float bloom_luma = smoothstep(0.85, 1.0, luma(blockColor.rgb * exposure)) * 0.5;
+        vec3 exposed=blockColor.rgb*exposure;
+        float peak=max(exposed.r,max(exposed.g,exposed.b));
+        float bloom_luma=smoothstep(.95,1.40,mix(luma(exposed),peak,.35))*.38;
 
         blockColor = clamp(blockColor, vec4(0.0), vec4(vec3(50.0), 1.0));
         /* DRAWBUFFERS:016 */

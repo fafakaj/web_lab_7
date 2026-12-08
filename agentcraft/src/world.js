@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {B,random,atlasTexture,plantTexture,uvRect} from './materials.js';
+import {B,random,atlasTexture,uvRect} from './materials.js';
 import {packMaterial} from './makeup.js';
 export const SIZE=144, HEIGHT=60, SEA=10;
 const CHUNK=16, SIDE=SIZE/CHUNK;
@@ -79,7 +79,6 @@ function workshop(){
  for(let x of [51,56])for(let y=17;y<=20;y++)set(x,y,68,B.log);
  for(let x=52;x<=55;x++)set(x,15,69,B.cobble);
 }
-const flowers=new Map();
 const lanes=[
  [53,95,54,67,2],[43,84,66,84,1.35],[44,72,65,72,1.55],
  [47,84,48,62,1.35],[59,84,61,65,1.45],[48,64,41,57,1.2]
@@ -108,13 +107,13 @@ export function generate(){
  for(let z=51;z<=95;z++)for(let x=36;x<=73;x++){
    const plaza=(Math.hypot((x-54.5)/8.3,(z-77)/9.6)-1)*8;
    const edge=Math.min(plaza,...lanes.map(l=>laneDistance(x+.5,z+.5,l)));
-   if(edge<=0)set(x,top(x,z),z,edge>-.48||hash(x,z)<.034?B.cobble:B.path);
+   if(edge>-.65&&edge<=0&&hash(x+31,z)<.40)set(x,top(x,z),z,B.snow);
+   else if(edge<=0)set(x,top(x,z),z,edge>-.48||hash(x,z)<.034?B.cobble:B.path);
  }
  workshop();
- for(let z=2;z<SIZE-2;z++)for(let x=2;x<SIZE-2;x++){
-   let h=top(x,z);
-   if(get(x,h,z)!==B.grass||get(x,h+1,z)||rng()>.13)continue;
-   let r=rng();flowers.set(index(x,h+1,z),r<.06?1:r<.12?2:r<.17?3:0);
+ for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){
+   const h=top(x,z);
+   if(get(x,h,z)===B.grass)set(x,h,z,B.snow);
  }
 }
 // Counterclockwise corners viewed from outside. Vertical UVs follow the trunk grain.
@@ -127,10 +126,9 @@ export const faces=[
  [[0,0,-1],[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],.74]
 ];
 const opaque=packMaterial('gbuffers_terrain',atlasTexture);
-const flora=packMaterial('gbuffers_terrain',plantTexture,{side:T.DoubleSide});
 const waterMaterial=packMaterial('gbuffers_water',atlasTexture,{side:T.DoubleSide});
 waterMaterial.defaultAttributeValues.mc_Entity=[10008,0,0,0];
-const chunks=new Map(), surfaces=new Map();
+const surfaces=new Map();
 const empty=()=>({pos:[],uv:[],col:[],idx:[]});
 function quad(out,points,rect,shades){
  let i=out.pos.length/3;out.pos.push(...points.flat());let [a,b,c,d]=rect;out.uv.push(a,b,c,b,c,d,a,d);
@@ -156,19 +154,10 @@ function cornerLight(x,y,z,n,v){
 }
 function rebuild(scene,cx,cz){
  if(cx<0||cz<0||cx>=SIDE||cz>=SIDE)return;
- const key=cx+cz*SIDE,prev=chunks.get(key);
- if(prev){scene.remove(prev);prev.children.forEach(o=>o.geometry.dispose());}
- const group=new T.Group(),land=empty(),water=empty(),plants=empty(),blockIds=[],grassIds=[],grassMid=[],waterTangents=[];
+ const key=cx+cz*SIDE,group=new T.Group(),land=empty(),water=empty(),blockIds=[],waterTangents=[];
  for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++)for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let y=0;y<HEIGHT;y++){
    let id=get(x,y,z);
-   if(!id){let kind=flowers.get(index(x,y,z));
-     if(kind!==undefined&&get(x,y-1,z)===B.grass){
-       const r=[kind/4,0,(kind+1)/4,1],a=.14645,b=.85355;
-       for(let j=0;j<8;j++){grassIds.push(kind===0?10031:10059);grassMid.push((kind+.5)/4,.5);}
-       quad(plants,[[x+a,y,z+a],[x+b,y,z+b],[x+b,y+1,z+b],[x+a,y+1,z+a]],r);
-       quad(plants,[[x+b,y,z+a],[x+a,y,z+b],[x+a,y+1,z+b],[x+b,y+1,z+a]],r);
-     }continue;
-   }
+   if(!id)continue;
    for(let i=0;i<faces.length;i++){
      let [n,verts]=faces[i];let adj=get(x+n[0],y+n[1],z+n[2]);if((solid(adj)&&!isLeaf(adj)&&adj!==B.path)||adj===id||(y===0&&n[1]===-1))continue;
      const wet=id===B.water, points=verts.map(([a,b,c])=>[x+a,y+b*(id===B.path?.9375:1)-(wet&&b&&get(x,y+1,z)!==B.water?.13:0),z+c]);
@@ -193,8 +182,7 @@ function rebuild(scene,cx,cz){
    w.geometry.setAttribute('at_tangent',new T.Float32BufferAttribute(waterTangents,4));
    w.layers.set(1);group.add(w);
  }
- if(plants.idx.length){const grass=mesh(plants,flora);grass.geometry.setAttribute('mc_Entity',new T.Float32BufferAttribute(grassIds,1));grass.geometry.setAttribute('mc_midTexCoord',new T.Float32BufferAttribute(grassMid,2));group.add(grass);}
- scene.add(group);chunks.set(key,group);
+ scene.add(group);
 }
 export function buildWorld(scene){
  for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++)refreshColumn(x,z);
@@ -204,18 +192,5 @@ export function pickMeshes(x,z){
  let meshes=[];const a=x>>4,b=z>>4;
  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){let chunk=surfaces.get(a+dx+(b+dz)*SIDE);if(chunk)meshes.push(chunk);}
  return meshes;
-}
-const edits=new Map(),saveKey='agentcraft.workshop.v1';
-export function restore(){
- try{const saved=JSON.parse(localStorage.getItem(saveKey)||'[]');
- for(let [key,id] of saved){if(Number.isInteger(key)&&key>=SIZE*SIZE&&key<data.length&&[0,...Object.values(B).filter(v=>v>0&&v<B.bedrock)].includes(id)){edits.set(key,id);data[key]=id;}}
- }catch{}
-}
-export function change(scene,x,y,z,id){
- if(!inside(x,y,z)||y===0)return false;
- set(x,y,z,id);edits.set(index(x,y,z),id);
- refreshColumn(x,z);
- for(let cx=(x-1)>>4;cx<=(x+3)>>4;cx++)for(let cz=(z-3)>>4;cz<=(z+1)>>4;cz++)rebuild(scene,cx,cz);
- try{localStorage.setItem(saveKey,JSON.stringify([...edits]));}catch{return false;}return true;
 }
 

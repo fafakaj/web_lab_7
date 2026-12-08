@@ -72,6 +72,10 @@ uniform mat4 gbufferProjectionInverse;
 #endif
 
 /* Ins / Outs */
+#if defined GBUFFER_TERRAIN || defined GBUFFER_ENTITIES
+uniform mat4 modelMatrix;
+varying vec3 acLightCoord;
+#endif
 
 varying vec2 texcoord;
 varying vec4 tintColor;
@@ -140,6 +144,9 @@ attribute int blockEntityId;
 // MAIN FUNCTION ------------------
 
 void main() {
+#if defined GBUFFER_TERRAIN || defined GBUFFER_ENTITIES
+    acLightCoord=((modelMatrix*gl_Vertex).xzy-vec3(32.,48.,14.))/vec3(64.,64.,16.);
+#endif
     vec2 eyeBrightSmoothFloat = vec2(eyeBrightnessSmooth);
     vec3 zenithSkyColor;
     float visibleSky;

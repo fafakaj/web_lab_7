@@ -4,30 +4,49 @@ import {images} from './materials.js';
 // One set of Iris-style inputs for the Overworld. Each material can bind its own atlas.
 const inputs={};
 function uniform(key,value){if(!inputs[key])inputs[key]={value};else inputs[key].value=value;return inputs[key];}
-for(const [k,v] of Object.entries({dayMoment:.516,dayMixer:0,nightMixer:.34,dayNightMix:1,volumetricDayMixer:2.65,worldTime:12384,moonPhase:0,eyeBrightnessSmooth:new Int32Array([0,240]),rainStrength:0,nightVision:0,blindness:0,darknessFactor:0,darknessLightFactor:0,heldItemId:0,heldItemId2:0,entityId:0,entityColor:new T.Vector4(0,0,0,0),isEyeInWater:0,frameCounter:0,frameMod:0,ditherShift:0,frameTime:1/60,frameTimeCounter:0,viewWidth:1,viewHeight:1,pixelSizeX:1,pixelSizeY:1,aspectRatioInverse:1,softLod:1,fovYInverse:1,near:.04,far:230}))uniform(k,v);
+for(const [k,v] of Object.entries({dayMoment:.72,dayMixer:0,nightMixer:1,dayNightMix:0,volumetricDayMixer:5.7,worldTime:17280,moonPhase:0,eyeBrightnessSmooth:new Int32Array([0,240]),rainStrength:0,nightVision:0,blindness:0,darknessFactor:0,darknessLightFactor:0,heldItemId:0,heldItemId2:0,entityId:0,entityColor:new T.Vector4(0,0,0,0),isEyeInWater:0,frameCounter:0,frameMod:0,ditherShift:0,frameTime:1/60,frameTimeCounter:0,viewWidth:1,viewHeight:1,pixelSizeX:1,pixelSizeY:1,aspectRatioInverse:1,softLod:1,fovYInverse:1,near:.04,far:230}))uniform(k,v);
 for(const k of ['gbufferProjection','gbufferProjectionInverse','gbufferModelView','gbufferModelViewInverse','gbufferPreviousProjection','gbufferPreviousModelView','shadowProjection','shadowProjectionInverse','shadowModelView','shadowModelViewInverse'])uniform(k,new T.Matrix4());
 for(const k of ['cameraPosition','previousCameraPosition','sunPosition','moonPosition','shadowLightPosition'])uniform(k,new T.Vector3());
 for(const k of ['taaOffset','fixedTaaCorrection'])uniform(k,new T.Vector2());
 for(const k of ['noisetex','gaux1','gaux2','gaux3','gaux4','colortex0','colortex1','colortex2','colortex3','colortex5','depthtex0','depthtex1','shadowtex1'])uniform(k,null);
 
-// Sample one static light map for lanterns and windows, including on moving residents.
+// The volume covers the market square in X,Z,Y order. Build once before batching decor.
 uniform('acVillageLight',null);
+const emitterColors={flame:[1,.46,.15,.98],glass:[1,.55,.25,.68],amberLamp:[1,.60,.19,.68],berryLamp:[1,.07,.12,.87],mintLamp:[.09,.86,.61,.82]};
 export function lightVillage(root){
- const side=64,pixels=new Uint8Array(side*side*4),point=new T.Vector3();
+ const side=64,levels=16,baseY=14,cells=side*side*levels;
+ const field=new Float32Array(3*cells),pixels=new Uint8Array(4*cells);
+ const sources=new Map(),point=new T.Vector3();
  root.updateWorldMatrix(true,true);
  root.traverse(part=>{
-  if(!part.userData.glow)return;
+  const radius=part.userData.glow;if(!radius)return;
   part.getWorldPosition(point);
-  const x=point.x-32,z=point.z-48,r=part.userData.glow;
-  for(let j=Math.max(0,Math.floor(z-r));j<=Math.min(side-1,Math.ceil(z+r));j++)
-   for(let i=Math.max(0,Math.floor(x-r));i<=Math.min(side-1,Math.ceil(x+r));i++){
-    const power=Math.round(230*(1-Math.hypot(i+.5-x,j+.5-z)/r)),offset=(j*side+i)*4;
-    if(power>pixels[offset]){pixels[offset]=power;pixels[offset+1]=Math.round(point.y*4);}
-   }
+  const kind=part.userData.emitter||'flame',key=[kind,Math.floor(point.x),Math.floor(point.y),Math.floor(point.z)].join('/');
+  // Neighbouring bright texels of one ornament act as a single lamp.
+  const source=sources.get(key)||{x:0,y:0,z:0,count:0,r:0,kind};
+  source.x+=point.x-32;source.y+=point.y-baseY;source.z+=point.z-48;
+  source.count++;source.r=Math.max(source.r,radius);sources.set(key,source);
  });
- const map=new T.DataTexture(pixels,side,side);
- map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
- uniform('acVillageLight',map);
+ for(const {x:sx,y:sy,z:sz,count,r,kind} of sources.values()){
+  const cx=sx/count,cy=sy/count,cz=sz/count;
+  const [red,green,blue,intensity]=emitterColors[kind]||emitterColors.flame;
+  for(let y=Math.max(0,Math.floor(cy-r));y<Math.min(levels,Math.ceil(cy+r));y++)
+   for(let z=Math.max(0,Math.floor(cz-r));z<Math.min(side,Math.ceil(cz+r));z++)
+    for(let x=Math.max(0,Math.floor(cx-r));x<Math.min(side,Math.ceil(cx+r));x++){
+     const d2=(x+.5-cx)**2+(y+.5-cy)**2+(z+.5-cz)**2;
+     if(d2>=r*r)continue;
+     const edge=1-d2/(r*r),power=intensity*edge*edge/(1+.075*d2),i=3*(x+side*(z+side*y));
+     field[i]+=power*red;field[i+1]+=power*green;field[i+2]+=power*blue;
+    }
+ }
+ for(let cell=0;cell<cells;cell++){
+  const i=cell*3,j=cell*4,scale=255/(1+Math.max(field[i],field[i+1],field[i+2]));
+  for(let c=0;c<3;c++)pixels[j+c]=Math.round(field[i+c]*scale);
+  pixels[j+3]=255;
+ }
+ const map=new T.Data3DTexture(pixels,side,side,levels);map.format=T.RGBAFormat;
+ map.minFilter=map.magFilter=T.LinearFilter;map.generateMipmaps=false;map.needsUpdate=true;
+ const previous=inputs.acVillageLight.value;uniform('acVillageLight',map);previous?.dispose();
 }
 export function packMaterial(program,tex,opts={}){
  const m=new T.RawShaderMaterial({...MAKEUP_PROGRAMS[program],glslVersion:T.GLSL3,uniforms:{...inputs,tex:{value:tex},acBlockLight:{value:0}},...opts});
@@ -62,8 +81,8 @@ export function packRenderer(renderer,scene,camera){
  shadow.depthTexture.compareFunction=T.LessEqualCompare;shadow.depthTexture.minFilter=shadow.depthTexture.magFilter=T.LinearFilter;
  const shadowMat=packMaterial('shadow',null);shadowMat.side=T.DoubleSide;
  shadowMat.onBeforeRender=(_r,_s,_c,_g,obj)=>{shadowMat.uniforms.tex.value=obj.material.uniforms?.tex?.value;shadowMat.uniformsNeedUpdate=true;};
- const sunDir=new T.Vector3(-.36,.21,-.91).normalize(),shadowEye=new T.OrthographicCamera(-75,75,75,-75,.1,325);
- const sun=new T.Mesh(new T.PlaneGeometry(33,33),packMaterial('gbuffers_skytextured',bitmap('sun'),{depthWrite:false,transparent:true,blending:T.AdditiveBlending}));
+ const moonDir=new T.Vector3(-.43,.45,-.80).normalize(),shadowEye=new T.OrthographicCamera(-75,75,75,-75,.1,325);
+ const sun=new T.Mesh(new T.PlaneGeometry(13,13),packMaterial('gbuffers_skytextured',bitmap('moon'),{depthWrite:false,transparent:true,blending:T.AdditiveBlending}));
  sun.layers.set(2);sun.renderOrder=-2;scene.add(sun);
  const quad=new T.Mesh(new T.PlaneGeometry(2,2)),screen=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,2);
  quad.frustumCulled=false;screen.add(quad);
@@ -93,15 +112,17 @@ export function packRenderer(renderer,scene,camera){
   if(!hasHistory){inputs.previousCameraPosition.value.copy(pos);inputs.gbufferPreviousProjection.value.copy(camera.projectionMatrix);inputs.gbufferPreviousModelView.value.copy(inputs.gbufferModelView.value);}
   const mod=frame%16;inputs.taaOffset.value.set(jitterX[mod]*.5/width,jitterY[mod]*.5/height);inputs.fixedTaaCorrection.value.set(.51/width,.51/height);
   bind({cameraPosition:pos,frameCounter:frame,frameMod:mod,frameTime:Math.max(dt,.001),frameTimeCounter:time,ditherShift:(frame*.61803398875)%1,near:camera.near,far:camera.far,fovYInverse:.5/Math.atan(1/camera.projectionMatrix.elements[5]),isEyeInWater:+underwater,gaux3:hasHistory?exposure.texture:one});
-  inputs.sunPosition.value.copy(sunDir).transformDirection(camera.matrixWorldInverse).multiplyScalar(100);inputs.moonPosition.value.copy(inputs.sunPosition.value).negate();inputs.shadowLightPosition.value.copy(inputs.sunPosition.value);
-  center.set(Math.round(pos.x),Math.round(pos.y),Math.round(pos.z));shadowEye.position.copy(center).addScaledVector(sunDir,149);shadowEye.lookAt(center);shadowEye.updateMatrixWorld();
+  inputs.moonPosition.value.copy(moonDir).transformDirection(camera.matrixWorldInverse).multiplyScalar(100);inputs.sunPosition.value.copy(inputs.moonPosition.value).negate();inputs.shadowLightPosition.value.copy(inputs.moonPosition.value);
+  // Moon direction is fixed. Reuse the shadow map between samples of the moving residents.
+  const refreshShadow=!hasHistory||frame%3===0||center.distanceToSquared(pos)>4;
+  if(refreshShadow){center.set(Math.round(pos.x),Math.round(pos.y),Math.round(pos.z));shadowEye.position.copy(center).addScaledVector(moonDir,149);shadowEye.lookAt(center);shadowEye.updateMatrixWorld();}
   inputs.shadowProjection.value.copy(shadowEye.projectionMatrix);inputs.shadowProjectionInverse.value.copy(shadowEye.projectionMatrixInverse);
   shadowRelative.makeTranslation(pos.x,pos.y,pos.z);inputs.shadowModelView.value.multiplyMatrices(shadowEye.matrixWorldInverse,shadowRelative);inputs.shadowModelViewInverse.value.copy(inputs.shadowModelView.value).invert();
-  scene.overrideMaterial=shadowMat;renderer.setRenderTarget(shadow);renderer.clear();renderer.render(scene,shadowEye);scene.overrideMaterial=null;
+  if(refreshShadow){scene.overrideMaterial=shadowMat;renderer.setRenderTarget(shadow);renderer.clear();renderer.render(scene,shadowEye);scene.overrideMaterial=null;}
   bind({shadowtex1:shadow.depthTexture});
   draw(passes.prepare,sky);bind({gaux4:sky.textures[1]});
   renderer.setRenderTarget(opaque);renderer.clear();copy.uniforms.source.value=sky.texture;copy.uniforms.mask.value=zero;draw(copy,opaque);
-  sun.position.copy(pos).addScaledVector(sunDir,167);sun.lookAt(worldSun.copy(pos));
+  sun.position.copy(pos).addScaledVector(moonDir,167);sun.lookAt(worldSun.copy(pos));
   camera.layers.set(0);camera.layers.enable(2);renderer.render(scene,camera);
   bind({colortex1:opaque.texture,colortex2:opaque.textures[1],depthtex0:opaque.depthTexture,depthtex1:opaque.depthTexture});
   draw(passes.deferred,deferred);
