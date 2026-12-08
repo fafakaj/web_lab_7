@@ -38,6 +38,9 @@ with sync_playwright() as pw:
             __THREE_DEVTOOLS__.addEventListener('observe', ({detail}) => {
                 if (detail.isScene) scenes.push(detail);
             });
+            window.residentNames = () => scenes.flatMap(scene =>
+                scene.children.filter(actor => actor.name === 'villager')
+                    .map(actor => actor.userData.displayName));
             window.residentPositions = () => scenes.flatMap(scene =>
                 scene.children.filter(actor => actor.name === 'villager')
                     .map(({position}) => [position.x, position.z]));
@@ -66,6 +69,7 @@ with sync_playwright() as pw:
     page.get_by_text("Загружаю мир…", exact=True).wait_for(state="hidden", timeout=90000)
     page.get_by_text("Поиск готов", exact=True).first.wait_for()
     initial = game.evaluate("residentPositions()")
+    assert game.evaluate("residentNames()") == ["Ярослав", "Евгений", "Игорь"]
     assert len(initial) == 3, initial
     game.wait_for_function("""initial => residentPositions().every(([x,z], i) =>
         Math.hypot(x-initial[i][0], z-initial[i][1]) > .12)""", arg=initial, timeout=45000)
@@ -74,9 +78,6 @@ with sync_playwright() as pw:
     if not page.get_by_role("dialog").is_visible():
         page.keyboard.press("e")
     page.get_by_role("dialog").wait_for()
-    expect(page.locator("textarea")).to_be_focused()
-    page.keyboard.press("Escape")
-    page.get_by_role("button", name="Архивариус", exact=False).click()
     page.get_by_text("Текстовых сообщений / фрагментов", exact=True).wait_for()
     capture(page, "02-index.png")
     with page.expect_file_chooser():
@@ -106,7 +107,7 @@ with sync_playwright() as pw:
     world.click()
     if not page.get_by_role("dialog").is_visible():
         page.keyboard.press("e")
-    expect(q).to_have_value(question)
+    page.get_by_text("Текстовых сообщений / фрагментов", exact=True).wait_for()
     page.keyboard.press("Escape")
     page.get_by_role("link", name="К проекту", exact=False).click()
     page.wait_for_url("**/students")

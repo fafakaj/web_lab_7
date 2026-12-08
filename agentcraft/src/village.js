@@ -1,6 +1,9 @@
 import * as T from 'three';
 import { bake, bar, box, group, lamp } from './village-art.js';
 
+import {buildBalcony} from './balcony.js';
+import {lightVillage} from './makeup.js';
+
 const floor = 16;
 function windowBox(parent,x,y,z,width=1.5) {
     box(parent,'dark',x,y,z,width+.2,1.42,.15);
@@ -15,8 +18,8 @@ function windowBox(parent,x,y,z,width=1.5) {
     box(parent,'fern',x,y-.61,z+.18,width+.12,.18,.33);
     for(let i=0;i<5;i++) box(parent,i%2?'white':'pink',x+(i-2)*.24,y-.46+(i%2)*.045,z+.20,.17,.17,.16);
 }
-function cottage(parent,x,z,yaw,w,d,roof,walls) {
-    const home = group(parent,x,0,z,yaw), eaves=3.45;
+function cottage(parent,x,z,yaw,w,d,roof,walls,upper=false) {
+    const home = group(parent,x,0,z,yaw), eaves=upper?7.8:3.45;
     box(home,'stone',0,.23,0,w,.46,d,true);
     box(home,walls,0,1.92,0,w,3.10,d,true);
     for(const side of [-1,1]){
@@ -39,6 +42,18 @@ function cottage(parent,x,z,yaw,w,d,roof,walls) {
     box(home,'stone',0,.14,front+.43,1.7,.28,.76);
     bar(home,'iron',[.96,2.45,front+.1],[.96,2.45,front+.69],.10);
     lamp(home,.96,2.10,front+.66);
+    if(upper){
+        box(home,walls,0,5.60,0,w,4.35,d,true);
+        for(const side of [-1,1]){
+            for(const end of [-1,1])box(home,'beam',side*(w/2-.10),5.58,end*(d/2-.09),.32,4.43,.32);
+            windowBox(home,side*1.93,6.1,front+.10,1.10);
+        }
+        box(home,'dark',0,4.4,front,w+.2,.27,.25);
+        box(home,'beam',0,5.65,front+.09,1.28,2.4,.15);
+        box(home,'oak',0,5.64,front+.19,1.05,2.23,.12);
+        box(home,'glass',0,6.13,front+.27,.54,.67,.06);
+        box(home,'gold',-.36,5.52,front+.29,.11,.13,.06);
+    }
     // Stepped overhanging shingles, a timbered front gable and an attic light.
     const steps=Math.ceil(w/1.2), half=w/2+.48, step=half/steps;
     for(let i=0;i<steps;i++){
@@ -136,7 +151,8 @@ export function buildVillage(scene) {
     cottage(root,65,62,-.08,6.6,5.2,'slate','chalk');
     cottage(root,69,72,-Math.PI/2,6.6,5.0,'clay','sage');
     cottage(root,40,84,Math.PI/2,5.7,5.1,'honey','plaster');
-    cottage(root,68,88,-Math.PI/2,6.0,4.9,'clay','chalk');
+    cottage(root,68,88,-Math.PI/2,6.0,4.9,'clay','chalk',true);
+    buildBalcony(root);
     // The workshop's porch opens onto the square. Cloth hangs from its front beam.
     for(let i=0;i<9;i++){
         const color=i%2?'cream':'olive', x=51.66+i*.58;
@@ -167,7 +183,7 @@ export function buildVillage(scene) {
     for(const [x,z] of [[45,81],[63,81],[47,68],[64,69],[46,90],[62,91]]) lampPost(root,x,z);
     bunting(root,[45,3.80,81],[63,3.80,81],15);
     bunting(root,[47,3.80,68],[64,3.80,69],13);
-    for(const [x,z,w] of [[39,78,5],[61,64.9,5],[48,68.2,3],[64,84,4],[37,88,5]]) garden(root,x,z,w);
+    for(const [x,z,w] of [[39,78,5],[61,64.9,5],[48,68.2,3],[66,82.6,3],[37,88,5]]) garden(root,x,z,w);
     for(const [x,z] of [[48,88],[58.8,90.4]]){
         box(root,'dark',x+.70,.17,z,2.38,.36,.78,true);
         garden(root,x,z,2);
@@ -191,6 +207,7 @@ export function buildVillage(scene) {
         box(cart,'oak',0,.92,side*.54,1.85,.36,.13);
     }
     for(let i=0;i<6;i++) box(cart,i%2?'gold':'wine',-.6+i%3*.45,1.03,Math.floor(i/3)*.39-.2,.31,.31,.31);
+    lightVillage(root);
     bake(root,colliders);
     blades.rotation.z=.55;
     return {

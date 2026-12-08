@@ -4,12 +4,31 @@ import {images} from './materials.js';
 // One set of Iris-style inputs for the Overworld. Each material can bind its own atlas.
 const inputs={};
 function uniform(key,value){if(!inputs[key])inputs[key]={value};else inputs[key].value=value;return inputs[key];}
-for(const [k,v] of Object.entries({dayMoment:.46,dayMixer:.36,nightMixer:0,dayNightMix:1,volumetricDayMixer:6,worldTime:11040,moonPhase:0,eyeBrightnessSmooth:new Int32Array([0,240]),rainStrength:0,nightVision:0,blindness:0,darknessFactor:0,darknessLightFactor:0,heldItemId:0,heldItemId2:0,entityId:0,entityColor:new T.Vector4(0,0,0,0),isEyeInWater:0,frameCounter:0,frameMod:0,ditherShift:0,frameTime:1/60,frameTimeCounter:0,viewWidth:1,viewHeight:1,pixelSizeX:1,pixelSizeY:1,aspectRatioInverse:1,softLod:1,fovYInverse:1,near:.04,far:230}))uniform(k,v);
+for(const [k,v] of Object.entries({dayMoment:.516,dayMixer:0,nightMixer:.34,dayNightMix:1,volumetricDayMixer:2.65,worldTime:12384,moonPhase:0,eyeBrightnessSmooth:new Int32Array([0,240]),rainStrength:0,nightVision:0,blindness:0,darknessFactor:0,darknessLightFactor:0,heldItemId:0,heldItemId2:0,entityId:0,entityColor:new T.Vector4(0,0,0,0),isEyeInWater:0,frameCounter:0,frameMod:0,ditherShift:0,frameTime:1/60,frameTimeCounter:0,viewWidth:1,viewHeight:1,pixelSizeX:1,pixelSizeY:1,aspectRatioInverse:1,softLod:1,fovYInverse:1,near:.04,far:230}))uniform(k,v);
 for(const k of ['gbufferProjection','gbufferProjectionInverse','gbufferModelView','gbufferModelViewInverse','gbufferPreviousProjection','gbufferPreviousModelView','shadowProjection','shadowProjectionInverse','shadowModelView','shadowModelViewInverse'])uniform(k,new T.Matrix4());
 for(const k of ['cameraPosition','previousCameraPosition','sunPosition','moonPosition','shadowLightPosition'])uniform(k,new T.Vector3());
 for(const k of ['taaOffset','fixedTaaCorrection'])uniform(k,new T.Vector2());
 for(const k of ['noisetex','gaux1','gaux2','gaux3','gaux4','colortex0','colortex1','colortex2','colortex3','colortex5','depthtex0','depthtex1','shadowtex1'])uniform(k,null);
 
+// Sample one static light map for lanterns and windows, including on moving residents.
+uniform('acVillageLight',null);
+export function lightVillage(root){
+ const side=64,pixels=new Uint8Array(side*side*4),point=new T.Vector3();
+ root.updateWorldMatrix(true,true);
+ root.traverse(part=>{
+  if(!part.userData.glow)return;
+  part.getWorldPosition(point);
+  const x=point.x-32,z=point.z-48,r=part.userData.glow;
+  for(let j=Math.max(0,Math.floor(z-r));j<=Math.min(side-1,Math.ceil(z+r));j++)
+   for(let i=Math.max(0,Math.floor(x-r));i<=Math.min(side-1,Math.ceil(x+r));i++){
+    const power=Math.round(230*(1-Math.hypot(i+.5-x,j+.5-z)/r)),offset=(j*side+i)*4;
+    if(power>pixels[offset]){pixels[offset]=power;pixels[offset+1]=Math.round(point.y*4);}
+   }
+ });
+ const map=new T.DataTexture(pixels,side,side);
+ map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
+ uniform('acVillageLight',map);
+}
 export function packMaterial(program,tex,opts={}){
  const m=new T.RawShaderMaterial({...MAKEUP_PROGRAMS[program],glslVersion:T.GLSL3,uniforms:{...inputs,tex:{value:tex},acBlockLight:{value:0}},...opts});
  m.name='MakeUp / '+program;
@@ -43,7 +62,7 @@ export function packRenderer(renderer,scene,camera){
  shadow.depthTexture.compareFunction=T.LessEqualCompare;shadow.depthTexture.minFilter=shadow.depthTexture.magFilter=T.LinearFilter;
  const shadowMat=packMaterial('shadow',null);shadowMat.side=T.DoubleSide;
  shadowMat.onBeforeRender=(_r,_s,_c,_g,obj)=>{shadowMat.uniforms.tex.value=obj.material.uniforms?.tex?.value;shadowMat.uniformsNeedUpdate=true;};
- const sunDir=new T.Vector3(-.69,.55,.44).normalize(),shadowEye=new T.OrthographicCamera(-75,75,75,-75,.1,325);
+ const sunDir=new T.Vector3(-.36,.21,-.91).normalize(),shadowEye=new T.OrthographicCamera(-75,75,75,-75,.1,325);
  const sun=new T.Mesh(new T.PlaneGeometry(33,33),packMaterial('gbuffers_skytextured',bitmap('sun'),{depthWrite:false,transparent:true,blending:T.AdditiveBlending}));
  sun.layers.set(2);sun.renderOrder=-2;scene.add(sun);
  const quad=new T.Mesh(new T.PlaneGeometry(2,2)),screen=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,2);

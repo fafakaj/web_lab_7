@@ -4,6 +4,7 @@ import {SIZE,HEIGHT,get,inside,solid,top,faces,generate,restore,buildWorld,pickM
 import {sheep} from './scenery.js';
 import {packMaterial,packRenderer} from './makeup.js';
 import {drawLogo} from './logo.js';
+import {balcony,onStairs} from './balcony.js';
 import {buildVillage} from './village.js';
 import {createResidents} from './residents.js';
 import {marketStalls} from './lab-stations.js';
@@ -37,7 +38,7 @@ function start(){
    }
    return null;
  });
- let labOpen=false,station=null,lastHint=null;
+ let labOpen=false,station=null,lastHint=null,adminRole=null;
  const flock=[[77,91,-.6],[79,93,1.2],[76,95,2]].map(([x,z,a])=>sheep(scene,x+.5,ground(x,z),z+.5,a));
  const outlineGeometry=new T.BoxGeometry(1.004,1.004,1.004);
  const outline=new T.LineSegments(new T.EdgesGeometry(outlineGeometry),new T.RawShaderMaterial({
@@ -78,14 +79,15 @@ function start(){
      }
    return false;
  }
- try{
+ function restorePlayer(){try{
    const state=JSON.parse(localStorage.getItem(saves));
    if(state&&[state.x,state.y,state.z,state.yaw,state.pitch].every(Number.isFinite)&&!collision(state.x,state.y,state.z)){
     p.set(state.x,state.y,state.z);yaw=state.yaw;pitch=state.pitch;flying=!!state.flying;
     if(Number.isInteger(state.slot)&&state.slot>=0&&state.slot<9)selected=state.slot;
    }
- }catch{}
- function save(){try{localStorage.setItem(saves,JSON.stringify({x:p.x,y:p.y,z:p.z,yaw,pitch,flying,slot:selected}));}catch{}}
+ }catch{}}
+ if(!embedded)restorePlayer();
+ function save(){if(embedded&&adminRole!==false)return;try{localStorage.setItem(saves,JSON.stringify({x:p.x,y:p.y,z:p.z,yaw,pitch,flying,slot:selected}));}catch{}}
  window.addEventListener('pagehide',save);
  function label(text){$('itemName').textContent=text;$('itemName').classList.add('show');clearTimeout(labelTimer);labelTimer=setTimeout(()=>$('itemName').classList.remove('show'),1350);}
  function select(i,notify=true){
@@ -136,12 +138,16 @@ function start(){
  window.addEventListener('wheel',e=>{if(mode==='game'){e.preventDefault();select(selected+Math.sign(e.deltaY));}},{passive:false});
  function look(dx,dy){yaw-=dx*.0023;pitch=T.MathUtils.clamp(pitch-dy*.0023,-1.54,1.54);}
  document.addEventListener('mousemove',e=>{if(mode==='game'&&document.pointerLockElement)look(e.movementX,e.movementY);});
+ function nearbyAction(){
+  if(adminRole&&stalls.nearJournal(p))return 'journal';
+  return stalls?.nearBook(p.x,p.z)?'book':null;
+ }
  function aim(){
   camera.updateMatrixWorld();ray.setFromCamera({x:0,y:0},camera);const hit=ray.intersectObjects(pickMeshes(p.x,p.z),false)[0];
   if(stalls){
    const next=stalls.pick(ray,hit?.distance??ray.far);
    station=next;
-   const hint=station||(stalls.nearBook(p.x,p.z)?'book':null);
+   const hint=station||nearbyAction();
    if(hint!==lastHint){lastHint=hint;notifyLab('hint',{action:hint});}
    if(station){target=null;outline.visible=false;return;}
   }
@@ -160,13 +166,20 @@ function start(){
  }
  const canvas=$('world');canvas.addEventListener('contextmenu',e=>e.preventDefault());
  function useStation(nearby=false){
-  const action=station||(nearby&&stalls?.nearBook(p.x,p.z)?'book':null);
+  const action=station||(nearby&&nearbyAction());
   if(!action||labOpen)return false;
   notifyLab('action',{action});return true;
  }
  if(embedded)window.addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='lab.state')return;
   const s=e.data;labOpen=!!s.open;
+  if(typeof s.admin==='boolean'&&adminRole!==s.admin){
+   adminRole=s.admin;keys.clear();vy=0;flying=false;onGround=false;
+   if(adminRole){
+    p.set(balcony.x,balcony.y,balcony.z);yaw=balcony.yaw;pitch=balcony.pitch;
+   }else{spawn();restorePlayer();}
+   playerCamera();aim();
+  }
   stalls.update({...s,...s.filters});
   if(labOpen){
    keys.clear();drag=null;station=null;lastHint=null;target=null;outline.visible=false;
@@ -194,7 +207,13 @@ function start(){
    const s=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
    const speed=(flying?9:4.7)*dt/Math.max(1,Math.hypot(f,s));
    const dx=(Math.cos(yaw)*s-Math.sin(yaw)*f)*speed,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;
-   if(onGround&&(dx||dz)&&collision(p.x+dx,p.y,p.z+dz)&&!collision(p.x+dx,p.y+1/16,p.z+dz))p.y+=1/16;
+   if(onGround&&(dx||dz)&&collision(p.x+dx,p.y,p.z+dz)){
+    const maxSteps=onStairs(p.x+dx,p.z+dz)?7:1;
+    for(let n=1;n<=maxSteps;n++){
+     const y=p.y+n/16;
+     if(!collision(p.x,y,p.z)&&!collision(p.x+dx,y,p.z+dz)){p.y=y;break;}
+    }
+   }
    if(!collision(p.x+dx,p.y,p.z))p.x+=dx;if(!collision(p.x,p.y,p.z+dz))p.z+=dz;
    const wet=get(Math.floor(p.x),Math.floor(p.y+.7),Math.floor(p.z))===B.water;
    if(flying)vy=(Number(keys.has('Space'))-Number(keys.has('ShiftLeft')||keys.has('ShiftRight')))*7;
@@ -217,7 +236,7 @@ function start(){
     camera.position.set(67+turn*2.7,29.3,96);camera.lookAt(69+turn*1.6,20.8,53);
    }
    village.update(frameDt);
-   updateResidents(frameDt);
+   updateResidents(frameDt,camera);
    const underwater=get(Math.floor(camera.position.x),Math.floor(camera.position.y),Math.floor(camera.position.z))===B.water;
 
    camera.userData.frameTime=now;

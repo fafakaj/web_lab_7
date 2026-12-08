@@ -277,6 +277,8 @@ void main() {
                 finalCandleColor;
         #endif
 
+        // Cool skylight keeps faces and paths readable between the warm lanterns.
+        realLight += vec3(0.17, 0.18, 0.23);
         blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * 0.125);
         blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
     #endif

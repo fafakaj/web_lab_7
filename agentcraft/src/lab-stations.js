@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {bitmap,packMaterial} from './makeup.js';
-import {images} from './materials.js';
+import {desk as balconyDesk} from './balcony.js';
 
 export const labActions={book:'Доска объявлений',price:'С ценой в ₽',recent:'За 30 дней',reset:'Сбросить фильтры',upload:'Сундук с выгрузкой',start:'Построить индекс',journal:'Журнал архивариуса'};
 
@@ -64,8 +64,16 @@ export function marketStalls(scene,ground){
   page.rotation.set(.22,0,side*.095);
  }
  solids.push(new T.Box3(new T.Vector3(56.14,lectern.position.y,88.81),new T.Vector3(57.26,lectern.position.y+1.23,89.59)));
+ const logbook=lectern.clone(true);
+ logbook.position.set(balconyDesk.x,balconyDesk.y,balconyDesk.z);
+ logbook.rotation.y=-.7;
+ logbook.traverse(part=>{if(part.isMesh){part.userData.action='journal';targets.push(part);}});
+ scene.add(logbook);
+ solids.push(new T.Box3(new T.Vector3(balconyDesk.x-.63,balconyDesk.y,balconyDesk.z-.5),
+                        new T.Vector3(balconyDesk.x+.63,balconyDesk.y+1.23,balconyDesk.z+.5)));
  const prev={};
  return {
+  nearJournal(p){return Math.abs(p.y-balconyDesk.y)<1.2&&Math.hypot(p.x-balconyDesk.x,p.z-balconyDesk.z)<2.65;},
   nearBook(x,z){return (z>board.position.z&&Math.hypot(x-board.position.x,z-board.position.z)<4.9)||Math.hypot(x-lectern.position.x,z-lectern.position.z)<3.7;},
   pick(ray,limit){
    const hit=ray.intersectObjects(targets,false)[0];return hit&&hit.distance<=limit+.02?hit.object.userData.action:null;

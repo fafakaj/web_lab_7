@@ -13,6 +13,9 @@ const swatches = {
     gold: [223,160,63], iron: [65,62,57], glass: [255,201,101], flame: [255,235,153],
     moss: [89,138,69], fern: [111,151,72], pink: [226,126,126], white: [255,236,202],
     violet: [151,126,199], water: [76,146,153], rope: [139,103,63],
+    ivory:[255,244,226], snow:[247,245,242], ink:[39,33,40], caramel:[216,168,111],
+    blond:[248,213,163], coral:[238,161,155], blush:[252,197,189], plush:[246,187,179],
+    rose:[211,140,146], iris:[193,100,55], silver:[158,170,176], charcoal:[69,72,82],
     skin: [195,143,100], tan: [151,99,66], brow: [69,48,35], boots: [76,59,48],
     apron: [222,201,160,'cloth'], dusk: [86,95,128,'cloth'], olive: [114,133,81,'cloth']
 };
@@ -65,6 +68,7 @@ export function box(parent,key,x,y,z,w,h,d,solid=false) {
     const mesh = new T.Mesh(geometry,material(key));
     mesh.position.set(x,y,z);
     mesh.userData.solid = solid;
+    if(key==='flame'||key==='glass')mesh.userData.glow=key==='flame'?7:4;
     parent.add(mesh);
     return mesh;
 }

@@ -72,8 +72,19 @@ vec3 acNormal(){return normal;}
 vec4 acColor(){return vec4(color,1.);}
 vec4 acUV(){return vec4(uv,0.,1.);}
 uniform float acBlockLight;
-vec4 acLightUV(){return vec4(max(.03125,acBlockLight),.96875,0.,1.);}
 """
+        if path.stem in ("gbuffers_terrain", "gbuffers_entities", "gbuffers_water"):
+            header += """
+uniform mat4 modelMatrix;
+uniform sampler2D acVillageLight;
+vec4 acLightUV(){
+    vec3 world = (modelMatrix * vec4(position,1.)).xyz;
+    vec2 pool = textureLod(acVillageLight,(world.xz-vec2(32.,48.))/64.,0.).rg;
+    float lamp = max(0.,pool.r-abs(world.y-pool.g*63.75)*.046);
+    return vec4(max(.03125,max(acBlockLight,lamp)),.96875,0.,1.);
+}"""
+        else:
+            header += "vec4 acLightUV(){return vec4(max(.03125,acBlockLight),.96875,0.,1.);}\n"
     else:
         header += "in float acFog;\n"
         for i in sorted(set(re.findall(r"gl_FragData\[(\d+)\]",text))):
