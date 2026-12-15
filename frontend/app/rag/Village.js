@@ -7,15 +7,22 @@ const names = {
     book: 'Барахолка',
     price: 'С ценой в ₽',
     recent: 'За 30 дней',
+    hideSold: 'Скрыть проданное',
+    negotiable: 'Возможен торг',
+    reduced: 'Цена снижена',
     reset: 'Сбросить фильтры',
     upload: 'Сундук с выгрузкой',
     start: 'Построить индекс',
     journal: 'Журнал архивариуса',
 };
-const emptyFilters = { price: false, recent: false };
+const emptyFilters = { price: false, recent: false, hideSold:false, negotiable:false, reduced:false, kind:'', minPrice:null, maxPrice:null };
+const kinds = {sale:'Продают',buy:'Покупают',exchange:'Обмен',free:'Отдают бесплатно'};
 const displayDay = (s) => s?.split('-').reverse().join('.');
 const conditions = (f) =>
-    [f.price && names.price, f.recent && names.recent].filter(Boolean).join(' · ') || 'Все объявления';
+    [f.price && names.price, f.recent && names.recent, f.hideSold && names.hideSold,
+        f.negotiable && names.negotiable, f.reduced && names.reduced, kinds[f.kind],
+        f.minPrice != null && 'от '+f.minPrice+' ₽', f.maxPrice != null && 'до '+f.maxPrice+' ₽']
+        .filter(Boolean).join(' · ') || 'Все объявления';
 export default function Village({ admin }) {
     const { client, status } = useRealtime();
     const connection = status === 'online' ? 'На связи' : status === 'reconnecting' ? 'Связь прервана' : 'Подключение';
@@ -166,7 +173,7 @@ export default function Village({ admin }) {
         }
     }
     function act(id, source) {
-        if (id === 'price' || id === 'recent') setFilters((f) => ({ ...f, [id]: !f[id] }));
+        if (['price','recent','hideSold','negotiable','reduced'].includes(id)) setFilters((f) => ({ ...f, [id]: !f[id] }));
         else if (id === 'reset') setFilters(emptyFilters);
         else if (id === 'book') open('book',source);
         else if (!admin) {
@@ -289,6 +296,31 @@ export default function Village({ admin }) {
                                                 Сбросить
                                             </button>
                                         </div>
+                                        {active?.offers && (
+                                            <details className="v-filters">
+                                                <summary>Уточнить поиск</summary>
+                                                <div className="v-range">
+                                                    <select aria-label="Вид объявления" value={filters.kind}
+                                                        onChange={e => setFilters({...filters,kind:e.target.value})}>
+                                                        <option value="">Все объявления</option>
+                                                        {Object.entries(kinds).map(([v,label])=><option key={v} value={v}>{label}</option>)}
+                                                    </select>
+                                                    {['minPrice','maxPrice'].map((k,i) => (
+                                                        <label key={k}>{i ? 'До, ₽' : 'От, ₽'}
+                                                            <input type="number" min="0" step="0.01" value={filters[k] ?? ''}
+                                                                onChange={e => setFilters({...filters,[k]:e.target.value==='' ? null : Number(e.target.value)})} />
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                                <div className="v-switches">
+                                                    {['hideSold','negotiable','reduced'].map(k => (
+                                                        <button type="button" className="v-switch" aria-pressed={filters[k]}
+                                                            key={k} onClick={() => act(k)}>{names[k]}</button>
+                                                    ))}
+                                                </div>
+                                                <small>Без отметки о продаже товар может быть уже недоступен.</small>
+                                            </details>
+                                        )}
                                         {active && (
                                             <small>
                                                 {filters.recent ? 'Последние 30 дней' : 'Период архива'} · {displayDay(filters.recent ? active.since : active.first)} —{' '}
@@ -316,7 +348,7 @@ export default function Village({ admin }) {
                                     {result && <h3>Источники</h3>}
                                     {result?.sources?.length ? (
                                         result.sources.map((s) => (
-                                            <article key={s.id}>
+                                            <article key={s.id + ':' + s.quote}>
                                                 <strong>{s.author}</strong>
                                                 <small>
                                                     {new Date(s.date).toLocaleString('ru-RU', {
@@ -351,6 +383,15 @@ export default function Village({ admin }) {
                                             <dd>
                                                 {active.count} / {active.total}
                                             </dd>
+                                            {active.offers ? <>
+                                                {active.vectorCount != null && <>
+                                                    <dt>Поисковых векторов</dt>
+                                                    <dd>{active.vectorCount}</dd>
+                                                </>}
+                                                <dt>Связанных уточнений / повторов</dt>
+                                                <dd>{active.merged} / {active.repeats}</dd>
+                                                <dt>Отмечено проданными</dt><dd>{active.sold}</dd>
+                                            </> : <dd>Для поиска по товарам пересоберите индекс.</dd>}
                                             <dt>Индекс собран</dt>
                                             <dd>{new Date(active.built).toLocaleString('ru-RU')}</dd>
                                         </dl>

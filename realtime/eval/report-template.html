@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЛР №7 · Поиск по барахолке</title>
+<style>
+/* __LICENSE__ */
+@font-face{font-family:Pixel;src:url(data:font/woff2;base64,__FONT__) format('woff2')}
+:root{--ink:#172944;--quiet:#465e78;--line:#c9d8e6;--old:#a23a27;--new:#006b57;--gold:#ffda8b;--sage:#def5ee;--ice:#eaf2fa}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#dce7f1;font:16px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:0 auto 50px}
+section{background:#fff;margin-bottom:22px;padding:36px 46px 32px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:770;line-height:1.13;letter-spacing:-.03em}
+h1{font-size:clamp(28px,4vw,47px);max-width:640px;margin:16px 0 12px}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:10px}
+h3{font-size:19px;line-height:1.25}
+p{max-width:82ch}
+button,select,input{font:inherit;color:inherit;padding:8px 11px;background:white;border:1px solid #9db2c9;border-radius:6px;max-width:100%}
+button,select,summary{cursor:pointer}
+:focus-visible{outline:3px solid #b57806;outline-offset:3px}
+#intro{padding-top:0}
+nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:11px 20px;background:#10243e;color:white;font-size:14px}
+nav a{color:white;text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav button{font-size:13px;border:1px solid #70849b;background:transparent;padding:5px 10px;margin-left:auto}
+#limits h3{margin:18px 0 6px}
+#limits p{max-width:90ch}
+.examples tbody tr:last-child{font-weight:400}
+.examples{margin:18px 0}
+.examples td:last-child{text-align:left}
+.examples th:last-child{text-align:left}
+header{margin:0 -46px 28px;padding:32px 46px 36px;background:linear-gradient(90deg,#11233eea 10%,#11233ee3 45%,#10264842 85%),url(data:image/webp;base64,__VILLAGE__) center 50%/cover;color:white}
+header p{max-width:560px;color:#f4f8ff;font-size:17px}
+.brand{font:16px/1.5 Pixel,monospace;color:var(--gold)}
+.ask{font-size:clamp(17px,2vw,22px);font-weight:650;line-height:1.3}
+.muted{color:var(--quiet);font-size:14px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:22px 0}
+.side{border-top:5px solid var(--tone);background:var(--tint);padding:17px 20px;min-width:0}
+.before{--tone:var(--old);--tint:#fff1ec}
+.after{--tone:var(--new);--tint:#e4f6ef}
+.side h3,.verdict{color:var(--tone)}
+.note{background:white;margin:14px 0;padding:14px 16px;border:1px solid #19345126}
+.cut{border-top:2px dashed #bb6b5b;padding-top:7px;margin:7px -16px 0;color:#873721;font-size:13px;text-align:center}
+.line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.line small{font-size:13px;white-space:nowrap;color:var(--tone)}
+.ghost{color:#73615e;text-decoration:line-through}
+.verdict{font-weight:750;font-size:18px}
+.pair{display:grid;grid-template-columns:190px 1fr;align-items:center;gap:24px;padding-top:18px;border-top:1px solid var(--line)}
+.pair strong{font:26px/1.35 Pixel,monospace;color:var(--new)}
+.pair p,.caption{font-size:15px}
+.caption{margin:14px 0;color:var(--quiet)}
+.chart{margin:21px 0 26px}
+.bar{display:grid;grid-template-columns:235px auto 110px;gap:14px;align-items:center;margin-bottom:11px;font-size:16px}
+.bar strong{text-align:right}
+.track{background:#e5edf5;height:22px}
+.fill{background:#617c9c;height:100%}
+.bar:last-child{font-weight:700;color:var(--new)}
+.bar:last-child .fill{background:var(--new)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:right;padding:8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--quiet);background:var(--ice)}
+th:first-child,td:first-child{text-align:left}
+tbody tr:last-child{font-weight:700}
+td:last-child{color:var(--new);font-weight:700}
+.summary{padding:14px 18px;background:var(--ice);margin:18px 0;border-left:4px solid #547297;font-size:15px}
+tools-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:20px 0 12px}
+tools-row input{min-width:160px;flex:1}
+details{border-top:1px solid var(--line);margin-top:0}
+summary{padding:14px 0;list-style:none;display:grid;align-items:center;grid-template-columns:34px 1fr 135px 20px;gap:10px}
+summary:hover{background:#f4f8fc}
+summary::after{content:'+';font-size:22px}
+details[open] summary::after{content:'−'}
+.good,.bad,.same{font-weight:650;font-size:14px;text-align:right}
+.good{color:var(--new)}.bad{color:var(--old)}.same{color:var(--quiet)}
+.details{padding:8px 8px 22px 42px;overflow:auto}
+.details p{margin-bottom:10px}.details table{min-width:600px}
+#questions .muted{margin:7px 0 14px}
+#print-only{display:none}
+@media(max-width:720px){
+section{padding:22px 16px}header{margin:0 -16px 20px;padding:26px 16px;background-position:60% 50%}
+.sides,.pair{grid-template-columns:1fr;gap:12px}.bar{grid-template-columns:1fr 84px;gap:4px}
+.track{grid-row:2;grid-column:span 2}.scroll{overflow:auto}.scroll table{min-width:575px}
+summary{grid-template-columns:24px 1fr 20px;gap:5px}.details{padding-left:0}summary span:last-child{grid-row:2;grid-column:2;text-align:left}summary::after{grid-column:3;grid-row:1}
+}
+@page{size:A4 landscape;margin:0}
+@media print{
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{background:white;font-size:15px}
+main{width:1120px;margin:0}
+section{margin:0;padding:30px 44px;break-after:page}
+header{margin:0 -44px 25px;padding:30px 44px}
+h1{font-size:43px}h2{font-size:32px}
+#questions{display:none}
+#print-only{display:block}
+#print-only section:last-child{break-after:auto}
+#print-only table{font-size:13px;line-height:1.26}
+#print-only th,#print-only td{padding:6px}
+#print-only .caption{max-width:none}
+#print-only .muted{font-size:12px}
+#print-only tr{break-inside:avoid}
+nav{display:none!important}
+#limits p{max-width:none;line-height:1.42}
+#limits h3{margin-top:12px}
+#limits .summary{padding:10px 14px;margin:12px 0 0}
+#limits .examples{margin:12px 0}
+#limits td{padding:6px 8px}
+#print-only td:first-child{width:47%}
+#print-only td:not(:first-child){width:10.6%}
+#print-only tbody tr:last-child{font-weight:400}
+#print-only h2{font-size:25px}
+}
+</style></head>
+<body><main>
+<nav><a href="#intro">Пример</a><a href="#study">Результаты</a><a href="#limits">Проверка</a><a href="#questions">Все вопросы</a><button type="button" onclick="window.print()">Печать</button></nav>
+<section id="intro">
+<header><div class="brand">Вязьма · Барахолка &nbsp; / &nbsp; ЛР №7</div>
+<h1>Почему поиск терял цену велосипеда?</h1>
+<p>Продавец указал модель в начале объявления, а цену — в конце. Проверим, что получает поиск с фильтром «С ценой в ₽».</p></header>
+<p class="ask">Сколько стоил Stern Energy 2.0 с рамой 18 в объявлении от 11.09.2024?</p>
+<div class="muted">Telegram · ID 32060 · 979 символов · Описание сокращено для показа</div>
+<div class="sides">
+<div class="side before"><h3>Раньше · разрез на 900 символах</h3>
+<div class="note"><div class="line"><b class="ghost">Велосипед Stern Energy 2.0</b><small>Без цены</small></div>
+<div class="muted">Рама 18, состояние вилки, описание…</div>
+<div class="cut">Граница фрагментов</div>
+<div class="line"><b>Стоимость 12 000 рублей</b><small>Без модели</small></div>
+</div><div class="verdict" id="oldBike"></div><p>Фильтр исключает начало с названием. В оставшемся фрагменте нельзя проверить модель.</p></div>
+<div class="side after"><h3>Теперь · одна товарная позиция</h3>
+<div class="note"><div class="line"><b>Велосипед Stern Energy 2.0</b></div>
+<div class="muted">Рама 18, состояние вилки, описание…</div>
+<div style="height:28px"></div>
+<div class="line"><b>Стоимость 12 000 рублей</b><small>Один источник</small></div>
+</div><div class="verdict" id="newBike"></div><p>Фильтр сохраняет всё объявление. Модель и сумма подтверждаются одной цитатой.</p></div>
+</div>
+<div class="pair"><strong id="delta"></strong><p id="conclusion"></p></div>
+</section>
+<section id="study"><h2>Как часто поиск дал верный ответ?</h2>
+<p id="source"></p>
+<div class="chart" id="chart"></div>
+<h3>Правильные ответы по группам</h3>
+<div class="scroll"><table id="groups"></table></div>
+<div class="summary" id="scope"></div>
+<p class="muted">Засчитываем ответ, если совпали сумма, товар и источник. При изменении цены проверяем также сообщение продавца с новой суммой. Везде включён фильтр цены, поиск возвращает до пяти позиций. Модели — qwen3-embedding:0.6b и qwen2.5:3b.</p>
+</section>
+<section id="limits">
+<h2>Как проверить результат</h2>
+<p class="caption">В книге включите фильтр «С ценой в ₽». Задайте вопрос и сверьте ответ, дату и ID с исходной перепиской. Вопросы ниже входят в общий прогон.</p>
+<div class="scroll"><table class="examples"><thead><tr><th>Товар</th><th>С лимитом</th><th>Без лимита</th><th>Что проверить</th></tr></thead><tbody id="examples"></tbody></table></div>
+<h3>Почему число ответов изменилось</h3>
+<p id="evidence"></p>
+<h3>Где ошибся эталон</h3>
+<p>Для Infinix Note 50 Pro ожидали 14 000 ₽ по публикации 39987 от 17 августа 2026 года. Но вопрос был о последней цене. 24 августа тот же автор опубликовал объявление 40091 за 13 555 ₽. Обе версии выбрали более позднюю публикацию. Проверка отметила это как ошибку. Исходный балл сохранён.</p>
+<h3>Что можно утверждать</h3>
+<p>Результат относится к этому архиву. На 36 вопросах настраивали правила. Ещё 10 служили контролем, 8 составлены по новой части чата, а 9 специально проверяют длинные объявления. Доля правильных ответов на этих примерах не предсказывает точность на всех будущих вопросах.</p>
+<div class="summary" id="changes"></div>
+</section>
+<section id="questions"><h2>Проверка по каждому вопросу</h2>
+<p>Раскройте строку, чтобы сравнить суммы и ID источников у всех четырёх вариантов.</p>
+<tools-row>
+<select id="compare" aria-label="С чем сравнивать">
+<option value="2">С лимитом и без него</option><option value="0">Исходная и новая система</option>
+<option value="1">Целое сообщение и товар</option></select>
+<select id="group" aria-label="Группа вопросов"><option value="">Все группы</option></select>
+<select id="state" aria-label="Результат"><option value="">Все результаты</option>
+<option value="plus">Стало лучше</option><option value="minus">Стало хуже</option>
+<option value="miss">Ошибки новой версии</option><option value="same">Без изменений</option></select>
+<input type="search" id="find" placeholder="Товар или ID" aria-label="Поиск по товару или ID">
+<button id="reset">Сбросить</button>
+</tools-row>
+<div class="muted" id="count" aria-live="polite"></div><div id="list"></div></section>
+<div id="print-only"></div>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const get=id=>document.getElementById(id);
+const {rows,stats}=JSON.parse(get('data').textContent);
+const names=['Сообщения до 900 знаков','Сообщения целиком','Позиции до 900 знаков','Позиции целиком'];
+const groups={'список':'Несколько товаров','обычное':'Один товар','уточнение':'Уточнение продавца','контроль':'Контрольная выборка','новые':'Новые вопросы','длинные':'Длинные позиции'};
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const num=n=>n.toLocaleString('ru-RU');
+const price=n=>num(n)+' ₽';
+const short=r=>r.amounts.length?r.amounts.slice(0,3).map(num).join(' / ')+(r.amounts.length>3?' …':''):'—';
+const row=cols=>'<tr>'+cols.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+const head=cols=>'<thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead>';
+const range=s=>s.split('-').reverse().join('.');
+const bike=rows.find(x=>x.pairs[0][0]===32060).results;
+const bikeVerdict=r=>r.ok?'Подтверждено · '+price(12000):'Цена не подтверждена';
+get('oldBike').textContent=bikeVerdict(bike[2]);
+get('newBike').textContent=bikeVerdict(bike[3]);
+const before=stats[2], after=stats[3], sample=after.active;
+const oldLong=before.groups['длинные'], newLong=after.groups['длинные'];
+get('delta').textContent=oldLong.correct+' → '+newLong.correct+' из '+newLong.n;
+get('conclusion').textContent='Столько точных ответов получили на длинных объявлениях с ценой. Менялся только лимит длины. В пяти из девяти позиций цена раньше отделялась от начала текста.';
+get('source').textContent='Архив Telegram за '+range(sample.first)+' – '+range(sample.last)+'. В нём '+num(sample.raw)+' записей, после очистки осталось '+num(sample.count)+' сообщений. Для всех вариантов использованы вопросы из одного набора ('+rows.length+').';
+get('chart').innerHTML=stats.map((s,i)=>'<div class="bar"><span>'+names[i]+'</span><div class="track"><div class="fill" style="width:'+100*s.correct/s.n+'%"></div></div><strong>'+s.correct+' из '+s.n+'</strong></div>').join('');
+const groupTable=Object.keys(groups).map(g=>row([groups[g],...stats.map(s=>s.groups[g].correct+' / '+s.groups[g].n)])).join('');
+get('groups').innerHTML=head(['Группа','Сообщение ≤ 900','Сообщение целиком','Товар ≤ 900','Товар целиком'])+'<tbody>'+groupTable+'</tbody>';
+get('scope').textContent='Эффект отмены лимита — с '+before.correct+' до '+after.correct+' точных ответов из '+rows.length+'. Рост с '+stats[0].correct+' до '+after.correct+' учитывает также разбор списков и цен, уточнения продавца и выбор источника.';
+const examples=[[57,'Книга Бакмана','Статус и цена · 30847'],[58,'Stern Energy, 11 сентября','Объявление 32060'],[59,'Stern Energy, 12 октября','Объявление 32497'],[61,'iPhone 12 mini','Цена в конце · 34449'],[62,'Infinix Note 50 Pro','Подробности ниже']];
+get('examples').innerHTML=examples.map(([n,title,tip])=>{
+ const hits=rows[n-1].results;
+ const value=i=>hits[i].amounts.map(price).join(', ')||'Нет ответа';
+ return row([title,value(2),value(3),tip]);
+}).join('');
+get('evidence').textContent='Проверили первые пять результатов до выбора ответа моделью. До исправления название и нужная цена находились вместе в '+oldLong.evidence5+' случаях из '+newLong.n+', после — в '+newLong.evidence5+' из '+newLong.n+'.';
+const gains=i=>rows.filter(r=>!r.results[i].ok&&r.results[3].ok).length;
+const losses=i=>rows.filter(r=>r.results[i].ok&&!r.results[3].ok).length;
+get('changes').textContent='После снятия лимита улучшений — '+gains(2)+', ухудшений — '+losses(2)+'. По сравнению с исходной системой улучшений — '+gains(0)+', ухудшений — '+losses(0)+'.';
+for(const g in groups)get('group').add(new Option(groups[g],g));
+function render(){
+    const base=Number(get('compare').value), tag=get('group').value, filter=get('state').value;
+    const search=get('find').value.trim().toLowerCase();
+    let shown=0, plus=0, minus=0;
+    get('list').innerHTML=rows.map((r,i)=>{
+        const newer=r.results[3], prior=r.results[base];
+        const diff=Number(newer.ok)-Number(prior.ok);
+        if(tag&&r.group!==tag)return '';
+        if(![r.question,...r.pairs.flat()].join(' ').toLowerCase().includes(search))return '';
+        if(filter==='plus'&&diff!==1||filter==='minus'&&diff!==-1||filter==='miss'&&newer.ok||filter==='same'&&diff!==0)return '';
+        shown++;plus+=diff>0;minus+=diff<0;
+        const verdict=diff>0?'Стало лучше':diff<0?'Стало хуже':newer.ok?'Оба верны':'Обе ошибки';
+        const ref=r.pairs.map(pair=>[...new Set(pair)].join(' → ')).join(' или ');
+        const body=r.results.map((x,j)=>row([names[j],x.rank||'—',x.evidence?'Да':'Нет',x.amounts.map(price).join(', ')||'—',x.ids.join(', ')||'—','<span class="'+(x.ok?'good':'bad')+'">'+(x.ok?'Верно':'Ошибка')+'</span>'])).join('');
+        return '<details><summary><span class="muted">'+(i+1)+'</span><b>'+esc(r.question)+'</b><span class="'+(diff>0?'good':diff<0?'bad':'same')+'">'+verdict+'</span></summary><div class="details"><p>Эталон · <b>'+price(r.price)+'</b> · ID '+ref+'</p><table>'+head(['Вариант','Место в топ-5','Цена с товаром','Суммы в ответе','ID в ответе','Итог'])+body+'</table><div class="muted">«Цена с товаром» означает, что одна из пяти позиций содержит и товар, и сумму из нужного источника. Прочерк означает отсутствие совпадения или распознанной суммы.</div></div></details>';
+    }).join('');
+    get('count').textContent='Показано '+shown+' из '+rows.length+' · Улучшений '+plus+' · Ухудшений '+minus;
+}
+for(const id of ['compare','group','state','find'])get(id).addEventListener('input',render);
+get('reset').onclick=()=>{get('compare').value='2';for(const id of ['group','state','find'])get(id).value='';render()};
+render();
+const outcome=x=>x.ok?'<span class="good">✓</span>':'<span class="bad">✗</span>';
+for(let start=0; start<rows.length; start+=11){
+    const part=rows.slice(start,start+11);
+    const lines=part.map((r,i)=>row([(start+i+1)+'. '+esc(r.question)+'<br><span class="muted">ID '+[...new Set(r.pairs[0])].join(' → ')+'</span>',num(r.price),...r.results.map(outcome)])).join('');
+    get('print-only').innerHTML+='<section><h2>Проверка вопросов '+(start+1)+'–'+(start+part.length)+' из '+rows.length+'</h2><p class="caption">✓ совпали товар, цена и источник &nbsp; · &nbsp; ✗ хотя бы одно условие не выполнено &nbsp; · &nbsp; указан основной ID эталона</p><table>'+head(['Вопрос и источник','Цена, ₽','Сообщ. ≤ 900','Сообщ. целиком','Товар ≤ 900','Товар целиком'])+lines+'</table></section>';
+}
+</script></body></html>

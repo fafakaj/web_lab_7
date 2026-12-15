@@ -123,6 +123,27 @@ with sync_playwright() as pw:
     assert q.input_value() == question
     page.get_by_role("button", name="Сбросить", exact=True).click()
     game.wait_for_function("!lastLabState.filters.price && !lastLabState.filters.recent")
+    page.get_by_text("Уточнить поиск", exact=True).click()
+    page.get_by_label("Вид объявления").select_option("sale")
+    page.get_by_label("От, ₽").fill("800")
+    page.get_by_label("До, ₽").fill("800")
+    page.get_by_role("button", name="Цена снижена").click()
+    page.get_by_role("button", name="Скрыть проданное").click()
+    q.fill("Какова последняя цена чайника Polaris Brilliant Collection?")
+    page.locator("form .v-primary").click()
+    page.get_by_text("ID 23819", exact=False).wait_for(timeout=150000)
+    expect(page.get_by_text("ID 22791", exact=False)).to_be_visible()
+    assert "800" in page.locator(".v-answer").inner_text()
+    page.get_by_role("button", name="Сбросить", exact=True).click()
+    expect(page.get_by_label("От, ₽")).to_have_value("")
+    expect(page.get_by_label("Вид объявления")).to_have_value("")
+    page.get_by_role("button", name="С ценой в ₽", exact=True).click()
+    q.fill("Цена велосипеда Stern Energy 2.0 с рамой 18 в объявлении от 11.09.2024?")
+    page.locator("form .v-primary").click()
+    page.get_by_text("ID 32060", exact=False).wait_for(timeout=150000)
+    quote = page.locator(".v-sources blockquote").first.inner_text()
+    assert "stern energy 2.0" in quote.lower() and "12000 рублей" in quote and len(quote) > 900
+    assert "12000" in page.locator(".v-answer").inner_text()
     page.keyboard.press("Escape")
     expect(page.get_by_role("button", name="▤　Книга", exact=False)).to_be_focused()
     game.wait_for_function("!lastLabState.open")
@@ -138,4 +159,4 @@ with sync_playwright() as pw:
     assert sockets == [base.replace("http://", "ws://") + "/realtime/ws"], sockets
     assert not failures, failures
     browser.close()
-    print(f"OK: {args.browser}, {args.cycles} циклов книги, три жителя, журнал, рычаги, WebSocket и ответ по объявлению 27666.")
+    print(f"OK: {args.browser}, {args.cycles} циклов книги, три жителя, журнал, рычаги, WebSocket, ответы 27666 и 22791, полный текст 32060.")

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { archiveWindow, chunks, messageOf } from '../src/rag/archive.js';
+import { archiveWindow, messageOf } from '../src/rag/archive.js';
+import { chunks } from '../eval/legacy.js';
 test('Фильтры отсеивают бюджет покупателя и учитывают оба края московского календарного периода', async () => {
     const since = archiveWindow('2026-11-10');
     assert.equal(since, '2026-10-12');

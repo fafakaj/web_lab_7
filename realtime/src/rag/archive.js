@@ -69,25 +69,20 @@ export function messageOf(raw, parsed = dateOf(raw)) {
     if (!parsed) return null;
     const { date, day } = parsed;
     const match = text.match(
-        /(?:^|[^\d+])(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d+)?\s*(?:тыс\.?\s*)?(?:₽|руб(?:лей|ля|ль)?\.?|р\.)(?![\p{L}]))/iu,
+        /(?:^|[^\d+])(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?\s*(?:тыс\.?\s*)?(?:₽|руб(?:лей|ля|ль)?\.?|р\.)(?![\p{L}]))/iu,
     );
     const price =
         match && !/(?:куплю|купим|покупаю|ищу|бюджет|арендую)(?![\p{L}])/iu.test(text)
             ? match[1].trim()
             : null;
-    return { id: raw.id, author: raw.from || raw.actor || 'Автор не указан', date, day, text, price };
-}
-
-export function* chunks(text, limit = 900) {
-    let pos = 0;
-    while (pos < text.length) {
-        let end = Math.min(pos + limit, text.length);
-        if (end < text.length) {
-            const nearest = Math.max(text.lastIndexOf('\n', end), text.lastIndexOf(' ', end));
-            if (nearest > pos + limit / 2) end = nearest;
-        }
-        const part = text.slice(pos, end).trim();
-        if (part) yield part;
-        pos = end;
-    }
+    return {
+        id: raw.id,
+        author: raw.from || raw.actor || 'Автор не указан',
+        date,
+        day,
+        text,
+        price,
+        sender: raw.from_id || null,
+        reply: raw.reply_to_message_id ?? null,
+    };
 }
